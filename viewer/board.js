@@ -17,7 +17,7 @@ function groups(nodes) {
   return [...out];
 }
 
-// 화면 문구 기본값. 지도의 copy.ui가 같은 키로 덮어쓴다({이름}은 값으로 바뀐다)
+// 화면 문구. 공개판은 publish.py가 public/en.json으로 영어로 바꾼다({이름}은 값으로 바뀐다)
 const TEXT = {
   locale: 'en-US', link: 'link', expand: 'Expand {name}', collapse: 'Collapse {name}', readOnly: '{name} (read only)',
   nextStage: 'to the next stage', skipStages: 'skips {n} stages', backStage: 'back to an earlier stage',
@@ -70,7 +70,7 @@ function renderBoard(graph) {
   document.title = m.title;
   $('repo').textContent = m.title;
   const copy = graph.copy;
-  const say = (key, vars = {}) => (copy?.ui?.[key] ?? TEXT[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const say = (key, vars = {}) => TEXT[key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   $('about').textContent = $('about').title = copy?.intro ?? m.intro;
   const relations = new Map(graph.nodes.map(step => [step.label, relationNames[step.lane]]));
   const relation = (from, to) => relations.get(from + '>' + to) ?? say('link');
@@ -151,7 +151,7 @@ function renderBoard(graph) {
   const lines = [], paths = new Map();
   const edgeList = m.edges.map(e => { const [ab, kind] = e.split(':'); const [a, b] = ab.split('>'); return {a, b, kind}; })
     .filter(e => rows[e.a] && rows[e.b] && e.a !== e.b);
-  const isRef = e => /reference|guide|read/i.test(graph.nodes.find(n => n.label === e.a + '>' + e.b)?.lane || '');
+  const isRef = e => /\b(reference|guide|read)/i.test(graph.nodes.find(n => n.label === e.a + '>' + e.b)?.lane || '');
   const colOf = id => rows[id].closest('.column');
   const arrowTo = (x, y, dir) => `M${x - dir * 2.65} ${y - 2.65}L${x} ${y}L${x - dir * 2.65} ${y + 2.65}`;
   // 선 하나 = 선, 화살촉, (칸을 건너면) 출발 점, 올리기 쉽게 넓힌 보이지 않는 판정 영역

@@ -1,5 +1,5 @@
 {
-  "commit": "4c7cf0d9a8b6bf74f4ecea7c7c100112032b4a2c",
+  "commit": "0000000000000000000000000000000000000000",
   "question": "How does work-map turn a question into a map with line evidence?",
   "view": "a6",
   "map": {
@@ -165,67 +165,67 @@
       "label": "qs",
       "lane": "Question",
       "file": "viewer/map.py",
-      "line": 113
+      "find": "question = spec.get(\"question\")"
     },
     {
       "label": "sp",
       "lane": "Map file",
       "file": "viewer/map.py",
-      "line": 102
+      "find": "def structure(repo, spec, sources=None):"
     },
     {
       "label": "pn",
       "lane": "Commit pin",
       "file": "viewer/map.py",
-      "line": 92
+      "find": "def pinned(repo, commit, hint):"
     },
     {
       "label": "rd",
       "lane": "Evidence line",
       "file": "viewer/map.py",
-      "line": 47
+      "find": "def read_step(repo, commit, step, number, has_next):"
     },
     {
       "label": "pv",
       "lane": "Privacy check",
       "file": "viewer/map.py",
-      "line": 87
+      "find": "raise invalid(\"Pick a short evidence line that is safe to publish\")"
     },
     {
       "label": "sv",
       "lane": "Local server",
       "file": "viewer/map.py",
-      "line": 482
+      "find": "def serve(repo, spec, port, sources=None, static=False, check=None):"
     },
     {
       "label": "lv",
       "lane": "Live activity",
       "file": "viewer/map.py",
-      "line": 353
+      "find": "class Activity:"
     },
     {
       "label": "bd",
       "lane": "Board",
       "file": "viewer/board.js",
-      "line": 11
+      "find": "function groups(nodes) {"
     },
     {
       "label": "uv",
       "lane": "Universe view",
       "file": "viewer/universe.js",
-      "line": 5
+      "find": "window.workMapUniverse = function"
     },
     {
       "label": "ev",
       "lane": "Evidence card",
       "file": "viewer/map.py",
-      "line": 527
+      "find": "assets[f\"{path}evidence/{i}\"]"
     },
     {
       "label": "ak",
       "lane": "Text answer",
       "file": "viewer/map.py",
-      "line": 596
+      "find": "def ask(graph, lines, query, full=False):"
     }
   ]
 }
