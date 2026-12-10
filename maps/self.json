@@ -1,0 +1,231 @@
+{
+  "commit": "0000000000000000000000000000000000000000",
+  "question": "How does work-map turn a question into a map with line evidence?",
+  "view": "a6",
+  "map": {
+    "title": "work-map, mapped by itself",
+    "intro": "work-map reads a question and a JSON map, checks every point against a pinned commit, and serves a board in your browser. Every point opens the exact line it is based on, so you can trust the map and jump straight to the code.",
+    "columns": [
+      [
+        "input",
+        "Question and map",
+        "A question plus a JSON map of files and lines"
+      ],
+      [
+        "stage",
+        "Check evidence",
+        "Pin the commit and read each evidence line"
+      ],
+      [
+        "stage",
+        "Serve locally",
+        "One local server that serves only the checked map"
+      ],
+      [
+        "stage",
+        "Draw",
+        "Board and universe views in the browser"
+      ],
+      [
+        "output",
+        "Map with evidence",
+        "Each point opens the line it is based on"
+      ]
+    ],
+    "nodes": [
+      [
+        "qs",
+        0,
+        0,
+        0,
+        "Question",
+        "What you want to understand",
+        "viewer"
+      ],
+      [
+        "sp",
+        1,
+        0,
+        0,
+        "Map file",
+        "Columns, points and evidence lines",
+        "viewer"
+      ],
+      [
+        "pn",
+        0,
+        1,
+        0,
+        "Commit pin",
+        "Evidence is read from one commit",
+        "viewer"
+      ],
+      [
+        "rd",
+        1,
+        1,
+        0,
+        "Evidence line",
+        "Reads the file and line for each point",
+        "viewer"
+      ],
+      [
+        "pv",
+        2,
+        1,
+        0,
+        "Privacy check",
+        "Refuses home paths and private keys",
+        "viewer"
+      ],
+      [
+        "sv",
+        0,
+        2,
+        0,
+        "Local server",
+        "Serves the checked map only",
+        "viewer"
+      ],
+      [
+        "lv",
+        1,
+        2,
+        0,
+        "Live activity",
+        "Shows which files AI sessions touch now",
+        "viewer"
+      ],
+      [
+        "bd",
+        0,
+        3,
+        0,
+        "Board",
+        "Columns, folders and file rows",
+        "viewer"
+      ],
+      [
+        "uv",
+        1,
+        3,
+        0,
+        "Universe view",
+        "Files as a force graph by folder",
+        "viewer"
+      ],
+      [
+        "ev",
+        0,
+        4,
+        0,
+        "Evidence card",
+        "Commit, file, line and the line text",
+        "viewer"
+      ],
+      [
+        "ak",
+        1,
+        4,
+        0,
+        "Text answer",
+        "The same map as text for terminals",
+        "viewer"
+      ]
+    ],
+    "edges": [
+      "qs>sp:main",
+      "sp>pn:main",
+      "pn>rd:main",
+      "rd>pv",
+      "rd>sv:main",
+      "sv>lv",
+      "sv>bd:main",
+      "bd>uv",
+      "bd>ev:main",
+      "rd>ak"
+    ],
+    "scenes": [
+      {
+        "title": "From question to evidence",
+        "ids": [
+          "qs",
+          "sp",
+          "pn",
+          "rd",
+          "sv",
+          "bd",
+          "ev"
+        ]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "label": "qs",
+      "lane": "Question",
+      "file": "viewer/map.py",
+      "find": "question = spec.get(\"question\")"
+    },
+    {
+      "label": "sp",
+      "lane": "Map file",
+      "file": "viewer/map.py",
+      "find": "def structure(repo, spec, sources=None):"
+    },
+    {
+      "label": "pn",
+      "lane": "Commit pin",
+      "file": "viewer/map.py",
+      "find": "def pinned(repo, commit, hint):"
+    },
+    {
+      "label": "rd",
+      "lane": "Evidence line",
+      "file": "viewer/map.py",
+      "find": "def read_step(repo, commit, step, number, has_next):"
+    },
+    {
+      "label": "pv",
+      "lane": "Privacy check",
+      "file": "viewer/map.py",
+      "find": "raise invalid(\"공개할 수 있는 짧은 근거 줄을 선택하세요\")"
+    },
+    {
+      "label": "sv",
+      "lane": "Local server",
+      "file": "viewer/map.py",
+      "find": "def serve(repo, spec, port, sources=None, static=False, check=None):"
+    },
+    {
+      "label": "lv",
+      "lane": "Live activity",
+      "file": "viewer/map.py",
+      "find": "class Activity:"
+    },
+    {
+      "label": "bd",
+      "lane": "Board",
+      "file": "viewer/board.js",
+      "find": "function groups(nodes) {"
+    },
+    {
+      "label": "uv",
+      "lane": "Universe view",
+      "file": "viewer/universe.js",
+      "find": "window.workMapUniverse = function"
+    },
+    {
+      "label": "ev",
+      "lane": "Evidence card",
+      "file": "viewer/map.py",
+      "find": "assets[f\"{path}evidence/{i}\"]"
+    },
+    {
+      "label": "ak",
+      "lane": "Text answer",
+      "file": "viewer/map.py",
+      "find": "def ask(graph, lines, query, full=False):"
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+/* 값은 Figma Canon 디자인(2997:1387)의 변수 이름과 값을 그대로 옮긴다 */
+:root{
+  --text-default:#2d2d2d;--text-low:#595959;--text-disabled:#b7b7b7;
+  --border-default:#e7e7e7;--surface-default:#fff;--control-neutral:#f5f5f5;--control-disabled:#f5f5f5;--text-link:#0f6fdb;
+  --space-025:2px;--space-050:4px;--space-075:6px;--space-100:8px;--space-150:12px;--space-200:16px;--space-250:20px;--space-300:24px;
+  --radius-md:6px;--radius-full:9999px;
+  /* 연결 방향: 불리는 쪽(나감)은 파랑, 부르는 쪽(들어옴)은 주황. 디자인에 없는 값이라 여기서만 정한다 */
+  --link-out:#1d4ed8;--link-in:#b45309;
+  --overlay-scrim:rgba(0,0,0,.32);--overlay-pressed:rgba(0,0,0,.03);
+  /* 실시간 에이전트 색. 이름 글자와 함께 쓰므로 색만으로 구분하지 않는다 */
+  --agent-0:#0f766e;--agent-1:#7c3aed;--agent-2:#be123c;--agent-3:#c2410c;--agent-4:#4d7c0f;
+  /* 유니버스 뷰(캔버스가 읽는다): 배경, 이름표, 고른 선·점, 빛 번짐(px), 기본 선 진하기, 무리 색 12가지 */
+  --uni-bg:#f7f7fa;--uni-label:#4b5060;--uni-lit:#2d2d2d;--uni-focus:#111;--uni-glow:0;--uni-line:.32;
+  --uni-g0:#d1495b;--uni-g1:#e07a1f;--uni-g2:#b8920f;--uni-g3:#4c9a2a;--uni-g4:#1f9bb0;--uni-g5:#3a6fd8;
+  --uni-g6:#7d5bbe;--uni-g7:#cf5c9e;--uni-g8:#8d6748;--uni-g9:#6b7785;--uni-g10:#e05a4f;--uni-g11:#2a9d8f;
+  --uni-panel:rgba(255,255,255,.92);--uni-border:#e3e4ea;
+}
+@media(prefers-color-scheme:dark){:root{
+  --text-default:#ececec;--text-low:#b7b7b7;--text-disabled:#7a7a7a;
+  --border-default:#333;--surface-default:#161616;--control-neutral:#262626;--control-disabled:#202020;--text-link:#6fa8ff;
+  --link-out:#7cb1ff;--link-in:#f5a54a;
+  --overlay-scrim:rgba(0,0,0,.55);--overlay-pressed:rgba(255,255,255,.06);
+  --agent-0:#2dd4bf;--agent-1:#c4b5fd;--agent-2:#fb7185;--agent-3:#fdba74;--agent-4:#a3e635;
+  --uni-bg:#0f1020;--uni-label:#c9cbe0;--uni-lit:#e8e9f3;--uni-focus:#fff;--uni-glow:6;--uni-line:.16;
+  --uni-g0:#e06c75;--uni-g1:#f0a35e;--uni-g2:#e5c07b;--uni-g3:#7fc97f;--uni-g4:#56b6c2;--uni-g5:#5b8def;
+  --uni-g6:#a98bdc;--uni-g7:#e78fc4;--uni-g8:#b08968;--uni-g9:#9aa5b1;--uni-g10:#f28b82;--uni-g11:#8ad4c0;
+  --uni-panel:rgba(22,23,42,.92);--uni-border:#2a2c45;
+}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--surface-default);color:var(--text-default);
+  font:14px/20px 'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+p,h2,pre{margin:0}
+button{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--text-default);outline-offset:2px}
+[hidden]{display:none!important}
+
+header{flex:none;min-height:96px;display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-200);padding:var(--space-250) var(--space-300) var(--space-200) var(--space-250)}
+.repo{flex:1 1 0;display:flex;flex-direction:column;gap:var(--space-050);min-width:0}
+.repo p{display:flex;align-items:center;gap:var(--space-075)}
+.repo .avatar-initial{display:grid;place-items:center;width:18px;height:18px}
+.repo img,.repo .avatar-initial{border:1px solid var(--border-default);border-radius:var(--radius-full);flex:none}
+.repo strong{overflow-wrap:anywhere;font-weight:600;font-size:13px;line-height:18px}
+/* 소개는 두 줄까지, 넘치면 말줄임(전체 글은 title) */
+.repo span{max-width:640px;font-size:12px;line-height:16px;font-weight:500;color:var(--text-low);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tools{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-100);margin-top:4px}
+.tools #agents{margin-right:var(--space-100)}
+.icon{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:var(--radius-full);background:var(--control-neutral)}
+.doc[aria-disabled=true]{cursor:default}
+#agents{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:18px;color:var(--text-low)}
+#agents li{display:flex;align-items:center;gap:var(--space-075)}
+#agents i{flex:none;width:8px;height:8px;border-radius:var(--radius-full);background:var(--agent)}
+#agents .empty,#agents .note{color:var(--text-disabled)}
+.tools a{white-space:nowrap;font-size:13px;color:var(--text-low)}
+/* 실시간 멈춤은 아래 도구 막대의 멈춤 단추가 대신 누른다 */
+#pause{display:none!important}
+
+/* 칸은 240~480px. 좁히지 않고 가로로 넘기며, 넘칠 때만 오른쪽 끝 그림자로 칸이 더 있음을 알린다(끝까지 넘기면 덮개가 가림).
+   칸이 적어 남는 공간은 양옆으로 나눠 보드를 가운데로 모은다. 넘칠 때는 safe라서 왼쪽이 잘리지 않는다 */
+#columns{position:relative;flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,480px);justify-content:safe center;
+  border-top:1px solid var(--border-default);overflow:auto;
+  background:linear-gradient(to left,var(--surface-default) 50%,transparent) 100% 0/32px 100% no-repeat local,
+    linear-gradient(to left,color-mix(in srgb,var(--text-default) 10%,transparent),transparent) 100% 0/16px 100% no-repeat scroll,var(--surface-default)}
+.column{display:flex;flex-direction:column;min-height:100%;border-right:1px solid var(--border-default)}
+/* 가운데로 모이면 첫 칸 왼쪽에도 경계가 필요하다. 그림자로 그려 너비가 1px 늘어 가로 넘김이 생기지 않게 한다 */
+.column:first-child{box-shadow:-1px 0 0 var(--border-default)}
+.column .head{flex:none;position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:var(--space-100);
+  background:var(--surface-default);padding:var(--space-200) var(--space-300);border-bottom:1px solid var(--border-default)}
+.column h2{font-size:14px;line-height:20px;font-weight:500;min-width:0}
+.fold{flex:none;display:flex;padding:var(--space-050);border-radius:var(--radius-md)}
+.fold:hover,.fold[aria-expanded=true]{background:var(--overlay-pressed)}
+@media(prefers-color-scheme:dark){.fold img{filter:invert(.85)}}
+/* 펼친 설명은 머리 바로 아래에 붙어 칸 내용 위를 덮는다. 아래 내용은 가림막으로 어둡게 */
+.column .more{position:absolute;left:0;right:0;top:100%;padding:0 var(--space-300) var(--space-200);margin-top:-1px;
+  background:var(--surface-default);border-bottom:1px solid var(--border-default);font-size:13px;line-height:20px;color:var(--text-low)}
+.column.open .head{border-bottom-color:var(--surface-default)}
+.column.open .groups::after{content:'';position:absolute;inset:0;z-index:2;background:var(--overlay-scrim);cursor:pointer}
+.groups{flex:1;position:relative;display:flex;flex-direction:column;gap:var(--space-200);padding:var(--space-300) 0 88px}
+/* 칸 안 연결선(Figma 2997:2197): 0.75px, 호출은 text/low 실선, 참조는 text/disabled 점선 */
+.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.lines path{fill:none;stroke-width:.75;stroke-linecap:round;stroke-linejoin:round}
+.lines g{transition:opacity .15s}
+/* 평소 호출 선은 시안처럼 보이되 한 단계 낮추고(참조 선은 이미 연함), 고른 파일의 선만 온전히 진하게 */
+.lines:not(.flow) g.call{opacity:.7}
+.lines .call{stroke:var(--text-low)}
+.lines .ref{stroke:var(--text-disabled)}
+.lines .ref path:first-child{stroke-dasharray:1.5 1.5}
+.lines .dot{fill:currentColor;stroke:none}
+.lines .call{color:var(--text-low)}
+.lines .ref{color:var(--text-disabled)}
+/* 선이 가늘어 올리기 어려우므로 보이지 않는 8px 판정 영역을 둔다 */
+.lines .hit{stroke:transparent;stroke-width:8;pointer-events:stroke;cursor:help}
+#tip{position:fixed;z-index:10;max-width:min(360px,calc(100vw - 16px));padding:var(--space-050) var(--space-100);border-radius:var(--radius-md);
+  background:var(--text-default);color:var(--surface-default);font-size:12px;line-height:18px;pointer-events:none}
+#columns.focus .lines g:not(.lit){opacity:.3}
+/* 칸을 건너는 선은 세로줄 경계 옆을 지난다. 평소엔 연하고, 고른 파일의 선만 진하다 */
+#cross,#flow{position:absolute;inset:0 auto auto 0;width:1px;height:1px}
+#columns.focus #cross g:not(.lit){opacity:.15}
+#columns .lines g.lit{opacity:1}
+#columns .lines g.lit path:not(.hit){stroke-width:1.25}
+#columns .lines g.lit.ref{stroke:var(--text-low);color:var(--text-low)}
+/* 고른 파일에서 나가는 선은 파랑(Canon text/link) */
+#columns .lines g.lit.out{stroke:var(--text-link);color:var(--text-link)}
+#flow path{fill:none;stroke-width:1.5;opacity:.35;stroke-dasharray:3 3}
+.group{display:flex;flex-direction:column;gap:var(--space-025);padding:0 var(--space-250)}
+.place{display:flex;align-items:center;gap:var(--space-050);padding:var(--space-050);font-size:13px;line-height:20px;color:var(--text-disabled)}
+.place img{flex:none}
+.file{display:flex;gap:var(--space-050);align-items:flex-start;width:100%;padding:var(--space-100) var(--space-250);border-radius:var(--radius-md);transition:opacity .15s,background-color .15s}
+.mark{flex:none;padding-top:3px;position:relative}
+.mark img{display:block}
+.info{display:flex;flex-direction:column;min-width:0}
+.info b{font-weight:400;font-size:14px;line-height:22px;margin-bottom:-2px;color:var(--text-low);overflow-wrap:anywhere}
+.info span{font-size:13px;line-height:20px;color:var(--text-disabled);overflow-wrap:anywhere}
+
+/* 올리거나 누른 파일과 이어진 줄만 남기고 흐린다. 방향은 선의 화살촉이 보인다. 글자 굵기를 바꾸지 않아 줄바꿈이 흔들리지 않는다 */
+.file:hover{background:var(--control-neutral)}
+/* 고른 파일(Canon 2999:4572): 바탕 없이 파란 글자와 파란 파일 아이콘 */
+.mark .on{display:none}
+.file[aria-pressed=true] .mark:has(.on) img:not(.on){display:none}
+.file[aria-pressed=true] .mark .on{display:block}
+#columns .file[aria-pressed=true] b{color:var(--text-link)}
+#columns.focus .file:not(.lit){opacity:.3}
+.file.lit b{color:var(--text-default)}
+/* 흐린 화면 아이콘은 회색 svg라 어두운 화면에서는 조금 밝힌다 */
+@media(prefers-color-scheme:dark){.file img:not(.on):not(.ai img),.place img,.icon img,#dock img{filter:invert(.85)}}
+
+/* 실시간: 커밋 전 수정은 점. AI가 지금 만진 줄은 그 AI 색 테두리와 이름표, 지나온 줄은 옅은 면색 */
+.file.changed .mark::after{content:'';position:absolute;right:-3px;top:1px;width:7px;height:7px;border-radius:var(--radius-full);background:var(--text-default)}
+/* 지나온 줄은 왼쪽 세로줄(인용 표시처럼 보임) 대신 아주 옅은 면색만 */
+.file.trail,.place.trail{background:color-mix(in srgb,var(--agent) 6%,transparent)}
+.file.touched,.place.touched{animation:touch 1.2s ease-out}
+@keyframes touch{from{background:color-mix(in srgb,var(--agent) 18%,transparent)}}
+.file,.place{position:relative}
+/* AI가 지금 지나는 자리(Canon 2999:4860): 파일 이름 뒤 나가는 선 위의 14px 원. 너비 0이라 줄바꿈과 줄 높이를 바꾸지 않는다 */
+.ai{display:inline-block;position:relative;width:0;height:0;vertical-align:middle}
+.ai i{position:absolute;left:26px;top:-7px;z-index:2;width:14px;height:14px;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--radius-full);background:var(--surface-default);border:.75px solid var(--agent)}
+.ai i:empty::after{content:'';width:6px;height:6px;border-radius:var(--radius-full);background:var(--agent)}
+.ai img{display:block}
+.place.touched{border-radius:var(--radius-md)}
+@media(prefers-reduced-motion:reduce){.file.touched,.place.touched{animation:none}}
+
+/* 보기 모드(보드 | 유니버스)와 재생 막대 */
+#dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:15;display:flex;gap:var(--space-075);padding:var(--space-075);
+  width:max-content;border-radius:var(--radius-full);background:var(--control-disabled);box-shadow:0 2px 12px rgb(0 0 0/.06)}
+#dock button{display:flex;align-items:center;justify-content:center;height:40px;border-radius:var(--radius-full);background:var(--surface-default)}
+#dock .icon{width:40px}
+#view{padding:0 var(--space-150);gap:0;font-weight:500;white-space:nowrap}
+#view span{padding:0 var(--space-025)}
+#dock button:hover{background:color-mix(in srgb,var(--surface-default) 92%,var(--text-default))}
+#replay .play{display:none!important}
+#replay button{height:32px;padding:0 var(--space-150);border-radius:var(--radius-full);color:var(--text-low);font-weight:500;font-size:13px}
+#replay .speeds button[aria-pressed=true]{background:var(--control-neutral);color:var(--text-default)}
+#replay{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-100) var(--space-150);padding:var(--space-100) var(--space-300);border-top:1px solid var(--border-default)}
+#replay .play{display:flex;align-items:center;gap:var(--space-050);background:var(--control-neutral);color:var(--text-default)}
+#replay .speeds{display:flex;gap:2px}
+#replay .seek{flex:1 1 160px;min-width:120px;accent-color:var(--text-default)}
+#replay .about{flex:1 1 100%;font-size:12px;line-height:18px;color:var(--text-low)}
+@media(prefers-color-scheme:dark){#replay img{filter:invert(.85)}}
+/* 유니버스: 캔버스가 남는 높이를 다 쓰고, 오른쪽 패널(폰은 아래 시트)은 위에 겹친다 */
+#universe{position:relative;flex:1;min-height:0;border-top:1px solid var(--border-default);background:var(--uni-bg);color:var(--uni-label)}
+#universe canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#universe .fit{position:absolute;left:var(--space-150);top:var(--space-150);height:28px;padding:0 var(--space-100);border-radius:var(--radius-md);font-size:12px;color:var(--uni-label);opacity:.8}
+#universe .panel{position:absolute;top:0;right:0;bottom:0;width:260px;display:flex;flex-direction:column;gap:var(--space-150);padding:var(--space-150);
+  background:var(--uni-panel);border-left:1px solid var(--uni-border);font-size:12px;line-height:18px;overflow:auto}
+#universe .grip{display:none}
+#universe input[type=search]{width:100%;height:32px;padding:0 var(--space-100);border:1px solid var(--uni-border);border-radius:var(--radius-md);background:transparent;color:inherit;font:inherit}
+#universe .info{display:flex;flex-direction:column;gap:2px;padding-bottom:var(--space-150);border-bottom:1px solid var(--uni-border)}
+#universe .info strong{font-size:13px;font-weight:600}
+#universe .info .empty{opacity:.6}
+#universe .info button{align-self:flex-start;margin-top:var(--space-050);text-decoration:underline;text-underline-offset:3px}
+#universe .groups h3{margin:0 0 var(--space-050);font-size:11px;font-weight:600;letter-spacing:.04em;opacity:.7}
+#universe .groups ul{list-style:none;margin:0;padding:0}
+#universe .groups label,#universe .together{display:flex;align-items:center;gap:var(--space-075);min-height:24px;cursor:pointer}
+#universe .groups span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#universe .groups small{opacity:.6}
+#universe .groups i{flex:none;width:8px;height:8px;border-radius:var(--radius-full)}
+#universe .stats{margin-top:auto;opacity:.6}
+@media(max-width:740px){
+  /* 폰: 패널은 아래 시트. 접으면 손잡이와 개수만, 펼치면 화면 60%까지 */
+  #universe .panel{top:auto;left:0;width:auto;max-height:44px;padding:0 var(--space-200) var(--space-100);gap:var(--space-100);border-left:0;border-top:1px solid var(--uni-border);
+    border-radius:12px 12px 0 0;overflow:hidden;transition:max-height .2s ease-out}
+  #universe .panel.open{max-height:60%;overflow:auto}
+  #universe .grip{display:block;flex:none;height:44px;text-align:center;font-size:12px;font-weight:500;color:inherit}
+  #universe .panel:not(.open) > :not(.grip){visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){#universe .panel{transition:none}}
+/* 전체 화면: 머리와 지도 탭을 숨기고 보기 영역을 넓힌다. Fullscreen API가 없는 곳(iOS Safari)도 이 모양으로 대신한다 */
+.full header,.full #tabs{display:none!important}
+
+#proof{position:fixed;right:var(--space-300);bottom:var(--space-300);width:min(420px,calc(100vw - 32px));padding:var(--space-200);
+  background:var(--surface-default);border:1px solid var(--border-default);border-radius:var(--radius-md);box-shadow:0 4px 16px rgb(0 0 0/.06);display:flex;flex-direction:column;gap:var(--space-050)}
+#proof strong{font-weight:500}
+#proof .sides{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-100);margin:var(--space-050) 0}
+#proof .sides div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-left:var(--space-100);border-left:2px solid var(--c);font-size:13px}
+#proof .sides b{font-weight:500;color:var(--c)}
+#proof .sides span{color:var(--text-disabled)}
+#proof .sides button{color:var(--text-low);text-decoration:underline;text-underline-offset:3px}
+#proof .caller{--c:var(--link-in)}
+#proof .callee{--c:var(--link-out)}
+#proof a{font-size:13px;color:var(--text-low);overflow-wrap:anywhere}
+#proof pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:18px;color:var(--text-low);background:var(--control-neutral);border-radius:var(--radius-md);padding:var(--space-100)}
+
+@media(max-width:740px){
+  header{padding:var(--space-200)}
+  #columns{grid-auto-columns:minmax(260px,85vw)}
+  .column .head{padding:var(--space-150) var(--space-200)}
+  .column .more{padding:0 var(--space-200) var(--space-150)}
+  .repo{flex:1 1 0}
+  .repo span{white-space:normal}
+  .group{padding:0 var(--space-100)}
+  .file{padding:var(--space-100) var(--space-150)}
+  /* 폰: 아이콘 단추는 이름 옆에 두고, AI 목록은 그 아래 한 줄로 */
+  header{flex-wrap:wrap}
+  .tools{display:contents}
+  .tools #agents{order:3;flex-basis:100%;margin:0}
+  /* 폰의 유니버스는 아래 시트 손잡이(44px) 위로 막대를 올린다 */
+  body:has(#universe:not([hidden])) #dock{bottom:56px}
+  #replay{padding:var(--space-100) var(--space-200)}
+  #universe .legend{left:var(--space-100);top:var(--space-100);font-size:11px;line-height:16px}
+  #universe .controls{right:var(--space-100);top:var(--space-100);flex-direction:column;align-items:flex-end}
+}

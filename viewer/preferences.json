@@ -1,0 +1,46 @@
+{
+  "commit": "0000000000000000000000000000000000000000",
+  "question": "화면에서 바꾼 테마는 어디에 저장될까요?",
+  "steps": [
+    {
+      "lane": "화면",
+      "label": "테마 선택",
+      "file": "examples/preferences/screen.js",
+      "line": 5,
+      "next": "선택한 값 전달"
+    },
+    {
+      "lane": "상태",
+      "label": "테마 저장 요청",
+      "file": "examples/preferences/state.js",
+      "line": 3,
+      "next": "저장 함수 호출"
+    },
+    {
+      "lane": "저장소",
+      "label": "브라우저에 저장",
+      "file": "examples/preferences/storage.js",
+      "line": 6,
+      "next": ""
+    }
+  ],
+  "demo": true,
+  "restore": {
+    "question": "설정을 다시 열면 어떤 값을 읽을까요?",
+    "steps": [
+      {
+        "lane": "화면",
+        "label": "저장한 테마 요청",
+        "file": "examples/preferences/screen.js",
+        "line": 2,
+        "next": "테마 조회 함수 호출"
+      },
+      {
+        "lane": "저장소",
+        "label": "같은 키에서 읽기",
+        "file": "examples/preferences/storage.js",
+        "line": 2
+      }
+    ]
+  }
+}
