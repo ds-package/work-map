@@ -1,7 +1,52 @@
 {
-  "commit": "78e87688e8d744075704eb7a8b0e3ca59002d9bd",
+  "commit": "0000000000000000000000000000000000000000",
   "question": "How does work-map turn a question into a map with line evidence?",
   "view": "a6",
+  "copy": {
+    "ui": {
+      "locale": "en-US",
+      "link": "link",
+      "expand": "Expand {name}",
+      "collapse": "Collapse {name}",
+      "readOnly": "{name} (read only)",
+      "nextStage": "to the next stage",
+      "skipStages": "skips {n} stages",
+      "backStage": "back to an earlier stage",
+      "toBoard": "Change View: switch to board",
+      "toUniverse": "Change View: switch to universe view",
+      "fullEnter": "Full screen",
+      "fullExit": "Exit full screen",
+      "callers": "← into this item",
+      "callees": "from this item →",
+      "noLinks": "No linked items",
+      "evidence": "{name} · evidence",
+      "noSource": "No source is linked to this item.",
+      "viewSource": "View source · {where}",
+      "loadingSource": "Loading source…",
+      "sourceFailed": "Could not load the source. Select the item again.",
+      "op_read": "read",
+      "op_edit": "edit",
+      "op_add": "add",
+      "op_del": "delete",
+      "op_cmd": "run",
+      "op_skill": "skill",
+      "op_fail": "failed",
+      "outside": "outside the map · {path}",
+      "noAgents": "No AI is working right now.",
+      "disconnected": "Lost the connection to the map server.",
+      "livePaused": "Live view paused.",
+      "replayAbout": "Replay · {agents} sessions at once · {day} {from}–{to} · {count} events on the map",
+      "replayNote": "Only times, actions and map files were taken from real session logs. No conversation or command text is included.",
+      "seekText": "{n} of {total} events",
+      "play": "Play",
+      "pause": "Pause",
+      "playAgain": "Play again",
+      "hold": "Pause",
+      "resume": "Resume",
+      "livePause": "Pause live view",
+      "liveResume": "Resume live view"
+    }
+  },
   "map": {
     "title": "work-map, mapped by itself",
     "intro": "work-map reads a question and a JSON map, checks every point against a pinned commit, and serves a board in your browser. Every point opens the exact line it is based on, so you can trust the map and jump straight to the code.",
@@ -165,67 +210,67 @@
       "label": "qs",
       "lane": "Question",
       "file": "viewer/map.py",
-      "line": 113
+      "find": "question = spec.get(\"question\")"
     },
     {
       "label": "sp",
       "lane": "Map file",
       "file": "viewer/map.py",
-      "line": 102
+      "find": "def structure(repo, spec, sources=None):"
     },
     {
       "label": "pn",
       "lane": "Commit pin",
       "file": "viewer/map.py",
-      "line": 92
+      "find": "def pinned(repo, commit, hint):"
     },
     {
       "label": "rd",
       "lane": "Evidence line",
       "file": "viewer/map.py",
-      "line": 47
+      "find": "def read_step(repo, commit, step, number, has_next):"
     },
     {
       "label": "pv",
       "lane": "Privacy check",
       "file": "viewer/map.py",
-      "line": 87
+      "find": "raise invalid(\"공개할 수 있는 짧은 근거 줄을 선택하세요\")"
     },
     {
       "label": "sv",
       "lane": "Local server",
       "file": "viewer/map.py",
-      "line": 482
+      "find": "def serve(repo, spec, port, sources=None, static=False, check=None):"
     },
     {
       "label": "lv",
       "lane": "Live activity",
       "file": "viewer/map.py",
-      "line": 353
+      "find": "class Activity:"
     },
     {
       "label": "bd",
       "lane": "Board",
       "file": "viewer/board.js",
-      "line": 11
+      "find": "function groups(nodes) {"
     },
     {
       "label": "uv",
       "lane": "Universe view",
       "file": "viewer/universe.js",
-      "line": 5
+      "find": "window.workMapUniverse = function"
     },
     {
       "label": "ev",
       "lane": "Evidence card",
       "file": "viewer/map.py",
-      "line": 527
+      "find": "assets[f\"{path}evidence/{i}\"]"
     },
     {
       "label": "ak",
       "lane": "Text answer",
       "file": "viewer/map.py",
-      "line": 596
+      "find": "def ask(graph, lines, query, full=False):"
     }
   ]
 }

@@ -17,6 +17,22 @@ function groups(nodes) {
   return [...out];
 }
 
+// 화면 문구 기본값. 지도의 copy.ui가 같은 키로 덮어쓴다({이름}은 값으로 바뀐다)
+const TEXT = {
+  locale: 'ko-KR', link: '연결', expand: '{name} 칸 펼치기', collapse: '{name} 칸 접기', readOnly: '{name}(읽기만)',
+  nextStage: '다음 단계로', skipStages: '{n}단계 건너 이동', backStage: '앞 단계로 돌아감',
+  toBoard: 'Change View: 보드로 바꾸기', toUniverse: 'Change View: 유니버스 뷰로 바꾸기', fullEnter: '전체 화면', fullExit: '전체 화면 나가기',
+  callers: '← 이 항목으로', callees: '이 항목에서 →', noLinks: '연결된 항목 없음', evidence: '{name} · 연결 근거',
+  noSource: '이 항목에 연결된 소스가 없습니다.', viewSource: '소스 보기 · {where}', loadingSource: '소스 불러오는 중…',
+  sourceFailed: '소스를 불러오지 못했습니다. 항목을 다시 선택해 주십시오.',
+  op_read: '읽기', op_edit: '고치기', op_add: '추가', op_del: '삭제', op_cmd: '실행', op_skill: '스킬', op_fail: '실패',
+  outside: '지도 밖 · {path}', noAgents: '지금 움직이는 AI가 없습니다.', disconnected: '지도 서버와 연결이 끊겼습니다.', livePaused: '실시간 보기를 멈췄습니다.',
+  replayAbout: '재생 · 동시에 움직인 세션 {agents}개 · {day} {from}–{to} · 지도에 닿은 사건 {count}개',
+  replayNote: '실제 세션 기록에서 시각, 동작, 지도 파일만 뽑았습니다. 대화와 명령 원문은 담지 않았습니다.',
+  seekText: '사건 {n}개 / {total}개', play: '재생', pause: '멈춤', playAgain: '다시 재생', hold: '멈추기', resume: '다시 움직이기',
+  livePause: '실시간 보기 멈추기', liveResume: '실시간 보기 다시 켜기',
+};
+
 const relationNames = {
   '코드 호출': '호출',
   '코드 참조': '참조',
@@ -54,9 +70,10 @@ function renderBoard(graph) {
   document.title = m.title;
   $('repo').textContent = m.title;
   const copy = graph.copy;
+  const say = (key, vars = {}) => (copy?.ui?.[key] ?? TEXT[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   $('about').textContent = $('about').title = copy?.intro ?? m.intro;
   const relations = new Map(graph.nodes.map(step => [step.label, relationNames[step.lane]]));
-  const relation = (from, to) => relations.get(from + '>' + to) ?? '연결';
+  const relation = (from, to) => relations.get(from + '>' + to) ?? say('link');
   // calls[a]: a가 부르는·읽는 쪽(불리는 쪽), callers[b]: b를 부르는·읽는 쪽(부르는 쪽)
   const calls = {}, callers = {};
   for (const edge of m.edges) {
@@ -78,7 +95,7 @@ function renderBoard(graph) {
     const fold = make('button', 'fold');
     fold.type = 'button';
     fold.setAttribute('aria-expanded', 'false');
-    fold.setAttribute('aria-label', heading + ' 칸 펼치기');
+    fold.setAttribute('aria-label', say('expand', {name: heading}));
     fold.append(icon('caret', 12));
     const more = make('p', 'more', copy?.details?.[col] ?? detail ?? summary);
     more.id = 'more-' + col;
@@ -90,7 +107,7 @@ function renderBoard(graph) {
       more.hidden = !open;
       column.classList.toggle('open', open);
       fold.setAttribute('aria-expanded', open);
-      fold.setAttribute('aria-label', heading + (open ? ' 칸 접기' : ' 칸 펼치기'));
+      fold.setAttribute('aria-label', say(open ? 'collapse' : 'expand', {name: heading}));
       widen(open ? col : null);
     };
     fold.onclick = toggle;
@@ -161,11 +178,11 @@ function renderBoard(graph) {
   }
   // 선에 올리면 그 선만 진하게 하고, 옆 말풍선에 연결 종류 · 출발 → 도착 · 단계 이동을 한 줄로 보인다
   const READ_ONLY = new Set(['참조', '지침 참조', '문서 참조']);
-  const kindOf = (a, b) => { const name = relation(a, b); return READ_ONLY.has(name) ? name + '(읽기만)' : name; };
+  const kindOf = (a, b) => { const name = relation(a, b); return READ_ONLY.has(name) ? say('readOnly', {name}) : name; };
   const stageOf = id => [...document.querySelectorAll('#columns .column')].indexOf(colOf(id));
   const stageMove = (a, b) => {
     const i = stageOf(a), j = stageOf(b);
-    return i === j ? '' : j === i + 1 ? '다음 단계로' : j > i ? `${j - i - 1}단계 건너 이동` : '앞 단계로 돌아감';
+    return i === j ? '' : j === i + 1 ? say('nextStage') : j > i ? say('skipStages', {n: j - i - 1}) : say('backStage');
   };
   function showLine(line, event) {
     $('columns').classList.add('focus');
@@ -446,7 +463,7 @@ function renderBoard(graph) {
     if (!uni) view = 'board';
     $('columns').hidden = view !== 'board';
     if ($('universe')) $('universe').hidden = view !== 'universe';
-    $('view')?.setAttribute('aria-label', view === 'universe' ? 'Change View: 보드로 바꾸기' : 'Change View: 유니버스 뷰로 바꾸기');
+    $('view')?.setAttribute('aria-label', say(view === 'universe' ? 'toBoard' : 'toUniverse'));
     window.workMapView = view;
     try { localStorage.setItem('workMapView', view); } catch {}
     if (view === 'universe') uni.show();
@@ -458,7 +475,7 @@ function renderBoard(graph) {
     if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     $('full').setAttribute('aria-pressed', on);
-    $('full').setAttribute('aria-label', on ? '전체 화면 나가기' : '전체 화면');
+    $('full').setAttribute('aria-label', say(on ? 'fullExit' : 'fullEnter'));
   };
   if ($('full')) {
     $('full').onclick = () => setFull(!fullOn());
@@ -497,10 +514,10 @@ function renderBoard(graph) {
   function proof(id) {
     const [title, side, link, pre] = $('proof').children;
     $('proof').hidden = false;
-    side.replaceChildren(...[['caller', '← 이 항목으로', callers[id]], ['callee', '이 항목에서 →', calls[id]]].map(([kind, head, set]) => {
+    side.replaceChildren(...[['caller', say('callers'), callers[id]], ['callee', say('callees'), calls[id]]].map(([kind, head, set]) => {
       const part = make('div', kind);
       part.append(make('b', null, head));
-      if (!set?.size) part.append(make('span', null, '연결된 항목 없음'));
+      if (!set?.size) part.append(make('span', null, say('noLinks')));
       for (const other of set || []) {
         const incoming = kind === 'caller';
         const move = incoming ? stageMove(other, id) : stageMove(id, other);
@@ -515,19 +532,19 @@ function renderBoard(graph) {
     // 근거 줄 하나: 점 자신의 근거, 없으면 이 점에서 나가는 첫 관계, 그것도 없으면 들어오는 첫 관계(map.py file_owners와 같은 순서)
     const index = [n => n.label === id, n => n.label.startsWith(id + '>'), n => n.label.endsWith('>' + id)]
       .map(test => graph.nodes.findIndex(test)).find(i => i >= 0) ?? -1;
-    title.textContent = nameOf(id) + ' · 연결 근거';
+    title.textContent = say('evidence', {name: nameOf(id)});
     link.hidden = index < 0;
     if (index < 0) {
-      pre.textContent = '이 항목에 연결된 소스가 없습니다.';
+      pre.textContent = say('noSource');
       return;
     }
     const step = graph.nodes[index];
-    link.textContent = '소스 보기 · ' + step.file + ':' + step.line;
+    link.textContent = say('viewSource', {where: step.file + ':' + step.line});
     link.href = 'evidence/' + index;
-    pre.textContent = '소스 불러오는 중…';
+    pre.textContent = say('loadingSource');
     fetch('evidence/' + index).then(r => { if (!r.ok) throw Error(); return r.text(); })
       .then(text => { if (pinned === id) pre.textContent = text.split('\n').slice(3).join('\n'); })
-      .catch(() => { if (pinned === id) pre.textContent = '소스를 불러오지 못했습니다. 항목을 다시 선택해 주십시오.'; });
+      .catch(() => { if (pinned === id) pre.textContent = say('sourceFailed'); });
   }
   for (const [id, row] of Object.entries(rows)) {
     const enter = () => light(id), leave = () => light(pinned);
@@ -556,7 +573,7 @@ function renderBoard(graph) {
   // 화면에는 파일 위치·동작·에이전트 이름·시각만 쓴다. 대화 원문은 서버가 애초에 보내지 않는다
   const files = graph.files || [];
   const pause = $('pause');
-  const OPS = {read: '읽기', edit: '고치기', add: '추가', del: '삭제', cmd: '실행', skill: '스킬', fail: '실패'};
+  const OPS = Object.fromEntries(['read', 'edit', 'add', 'del', 'cmd', 'skill', 'fail'].map(op => [op, say('op_' + op)]));
   const TRAIL = 4, COLORS = 5;
   const live = (() => {
     let state = new Map(), lastSeq = null, frozen = false, timers = [];
@@ -650,12 +667,12 @@ function renderBoard(graph) {
       const time = at => new Date(at).toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
       const items = [...state].map(([who, steps]) => {
         const m = steps.at(-1), li = make('li');
-        const where = m.node != null ? nameOf(files[m.node].id) : m.outside ? '지도 밖 · ' + m.outside : '';
+        const where = m.node != null ? nameOf(files[m.node].id) : m.outside ? say('outside', {path: m.outside}) : '';
         li.style.setProperty('--agent', colorOf(who));
         li.append(make('i'), [agentName(m), OPS[m.op] || m.op, where, time(m.at)].filter(Boolean).join(' · '));
         return li;
       });
-      if (!items.length) items.push(make('li', 'empty', '지금 움직이는 AI가 없습니다.'));
+      if (!items.length) items.push(make('li', 'empty', say('noAgents')));
       if (note) items.unshift(make('li', 'note', note));
       $('agents').replaceChildren(...items);
     }
@@ -663,7 +680,7 @@ function renderBoard(graph) {
       if (!data) {
         frozen = true;
         stop();
-        if (!$('agents').hidden) status($('live').getAttribute('aria-pressed') === 'true' ? '지도 서버와 연결이 끊겼습니다.' : '실시간 보기를 멈췄습니다.');
+        if (!$('agents').hidden) status($('live').getAttribute('aria-pressed') === 'true' ? say('disconnected') : say('livePaused'));
         return;
       }
       frozen = false;
@@ -710,21 +727,21 @@ function renderBoard(graph) {
     const when = rec.moves.map(([t], i, list) => acc += i ? Math.min(4, Math.max(1.5, t - list[i - 1][0])) : 0);
     const total = acc + 1.5;
     let pos = 0, speed = 1, playing = false, shown = -1, last = 0;
-    const day = new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric'}), clock = new Intl.DateTimeFormat('ko-KR', {hour: '2-digit', minute: '2-digit', hour12: false});
+    const day = new Intl.DateTimeFormat(say('locale'), {month: 'long', day: 'numeric'}), clock = new Intl.DateTimeFormat(say('locale'), {hour: '2-digit', minute: '2-digit', hour12: false});
     const [from, to] = [new Date(rec.start), new Date(rec.end)];
-    bar.querySelector('.about').textContent = `재생 · 동시에 움직인 세션 ${rec.agents.length}개 · ${day.format(from)} ${clock.format(from)}–${clock.format(to)} · 지도에 닿은 사건 ${rec.count}개`;
-    bar.querySelector('.about').title = '실제 세션 기록에서 시각, 동작, 지도 파일만 뽑았습니다. 대화와 명령 원문은 담지 않았습니다.';
+    bar.querySelector('.about').textContent = say('replayAbout', {agents: rec.agents.length, day: day.format(from), from: clock.format(from), to: clock.format(to), count: rec.count});
+    bar.querySelector('.about').title = say('replayNote');
     seek.max = total;
     const show = () => {
       let n = 0;
       while (n < when.length && when[n] <= pos) n++;
       if (n !== shown) { shown = n; live.update({moves: moves.slice(0, n)}); }
       seek.value = pos;
-      seek.setAttribute('aria-valuetext', `사건 ${n}개 / ${moves.length}개`);
+      seek.setAttribute('aria-valuetext', say('seekText', {n, total: moves.length}));
     };
     const button = () => {
       play.setAttribute('aria-pressed', playing);
-      play.replaceChildren(icon(playing ? 'pause' : 'play', 16), make('span', null, playing ? '멈춤' : pos >= total ? '다시 재생' : '재생'));
+      play.replaceChildren(icon(playing ? 'pause' : 'play', 16), make('span', null, say(playing ? 'pause' : pos >= total ? 'playAgain' : 'play')));
     };
     const tick = now => {
       // 정적 묶음에서 다른 지도 탭으로 바꾸면 이 화면은 문서에서 빠진다. 그때 재생을 멈춘다
@@ -759,7 +776,7 @@ function renderBoard(graph) {
     const sync = () => {
       const t = target(), going = t === play ? t.getAttribute('aria-pressed') === 'true' : t === pause && pause.getAttribute('aria-pressed') !== 'true';
       hold.hidden = !t;
-      hold.setAttribute('aria-label', going ? '멈추기' : '다시 움직이기');
+      hold.setAttribute('aria-label', say(going ? 'hold' : 'resume'));
       hold.querySelector('img').replaceWith(icon(going ? 'pause-fill' : 'play', 16));
     };
     hold.onclick = () => { target()?.click(); sync(); };
@@ -776,7 +793,7 @@ function renderBoard(graph) {
     const on = $('live').getAttribute('aria-pressed') === 'true';
     pause.setAttribute('aria-pressed', !on);
     pause.querySelector('img').src = 'icons/' + (on ? 'pause' : 'play') + '.svg';
-    pause.querySelector('span').textContent = on ? '실시간 보기 멈추기' : '실시간 보기 다시 켜기';
+    pause.querySelector('span').textContent = say(on ? 'livePause' : 'liveResume');
   };
   // 정적 열기(--static)는 실시간 보기를 켜지 않고 멈춤 단추도 숨긴 채 둔다
   if (!graph.static) $('live').click();
