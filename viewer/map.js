@@ -49,7 +49,7 @@ function select(nodes, index) {
       }
     }
     byId('routeTitle').textContent = route.question;
-    byId('count').textContent = (end - start) + '단계';
+    byId('count').textContent = (end - start) + ' steps';
     [...byId('entries').children].forEach((button, i) =>
       button.setAttribute('aria-pressed', entries[i] === route));
     buttons.forEach((button, i) => {
@@ -63,17 +63,17 @@ function select(nodes, index) {
   byId('evidence').textContent = node.file + ':' + node.line;
   byId('evidence').href = 'evidence/' + index;
   const next = index + 1 < end && nodes[index + 1];
-  byId('relation').textContent = next ? node.next + ' → ' + next.file.split('/').pop() : '호출 경로의 마지막 줄입니다.';
+  byId('relation').textContent = next ? node.next + ' → ' + next.file.split('/').pop() : 'This is the last line of the call path.';
   byId('prev').disabled = index === start;
   byId('next').disabled = !next;
-  byId('source').textContent = '근거를 읽는 중…';
+  byId('source').textContent = 'Reading the evidence…';
   fetch('evidence/' + index).then(response => {
     if (!response.ok) throw Error();
     return response.text();
   }).then(text => {
     if (selected === index) byId('source').textContent = text.split('\n').slice(3).join('\n');
   }).catch(() => {
-    if (selected === index) byId('source').textContent = '근거 줄을 불러올 수 없습니다.';
+    if (selected === index) byId('source').textContent = 'Could not load the evidence line.';
   });
 }
 if (board) graph.then(({nodes, question, commit, demo, entries: routes = []}) => {
@@ -115,7 +115,7 @@ if (board) graph.then(({nodes, question, commit, demo, entries: routes = []}) =>
   }
   byId('question').textContent = question;
   byId('commit').textContent = commit.slice(0,12);
-  byId('count').textContent = nodes.length + '단계';
+  byId('count').textContent = nodes.length + ' steps';
   nodes.forEach((node, i) => {
     const item = document.createElement('li');
     const button = document.createElement('button');
@@ -125,8 +125,8 @@ if (board) graph.then(({nodes, question, commit, demo, entries: routes = []}) =>
       select(nodes, i);
       if (narrow.matches) showEvidence();
     };
-    if (node.next === '학습 순서') item.className = 'learning';
-    if (node.next.startsWith('설정 참조') || node.next.startsWith('지침 참조')) item.className = 'reference';
+    if (node.next === 'Learning order') item.className = 'learning';
+    if (node.next.startsWith('Settings reference') || node.next.startsWith('Guide reference')) item.className = 'reference';
     buttons.push(button);
     item.append(button);
     if (node.next) item.append(element('span', node.next));
@@ -139,12 +139,12 @@ if (board) graph.then(({nodes, question, commit, demo, entries: routes = []}) =>
     };
   }
   select(nodes, 0);
-}).catch(() => { byId('question').textContent = '호출 경로를 불러올 수 없습니다.'; });
+}).catch(() => { byId('question').textContent = 'Could not load the call path.'; });
 function bindActivity(markChanged, openChange, onLive) {
-  const states = {working:'작업 중',waiting:'사람 확인을 기다리는',blocked:'사람 확인을 기다리는',done:'할 일을 마친',unknown:'상태를 모르는'};
-  const now = {working:'작업 중',waiting:'사람 확인 기다림',blocked:'사람 확인 기다림',done:'할 일 마침',unknown:'상태 모름'};
+  const states = {working:'working',waiting:'waiting for a person',blocked:'waiting for a person',done:'done',unknown:'unknown'};
+  const now = {working:'working',waiting:'waiting for a person',blocked:'waiting for a person',done:'done',unknown:'unknown'};
   const who = agent => agent === 'claude' ? 'Claude' : agent === 'codex' ? 'Codex' : agent;
-  const clock = value => value ? new Date(value).toLocaleTimeString() : '아직 확인 안 함';
+  const clock = value => value ? new Date(value).toLocaleTimeString('en-US') : 'not checked yet';
   let lastOrca = null;
   let enabled = false, generation = 0, timer;
   async function poll(epoch) {
@@ -161,7 +161,7 @@ function bindActivity(markChanged, openChange, onLive) {
       // shortcut: 매번 서버가 가진 기록 전부(최대 500개)를 받는다. 로컬 한 대라 충분하고, 서버가 다시 켜져 번호가 바뀌어도 어긋나지 않는다
       onLive?.({rows, moves: data.moves || [], talks: data.talks || [], logs: data.logs, logAt: data.logAt, orcaAt, bots: data.bots});
       const available = rows.every(row => row.agents !== null);
-      byId('status').textContent = (available ? clock(orcaAt) + ' 확인' : orcaAt ? 'Orca 연결이 끊김 · 마지막 확인 ' + clock(orcaAt) : 'Orca를 확인할 수 없음') + (partial ? ' · 일부만 보임' : '');
+      byId('status').textContent = (available ? 'checked ' + clock(orcaAt) : orcaAt ? 'Lost Orca · last checked ' + clock(orcaAt) : 'Cannot reach Orca') + (partial ? ' · partly shown' : '');
       const changed = new Set(rows.flatMap(row => row.git?.nodes || []));
       markChanged(changed);
       const observed=byId('observed');
@@ -169,11 +169,11 @@ function bindActivity(markChanged, openChange, onLive) {
         const agents=rows.flatMap(row=>row.agents || []);
         const counts=Object.entries(states).filter(([key])=>key!=='blocked').map(([key,label])=>{
           const count=agents.filter(agent=>states[agent.state]===label).length;
-          return count ? label+' AI '+count+'명' : '';
+          return count ? count+' AI '+label : '';
         }).filter(Boolean);
-        if (!agents.length) counts.push(available?'일하는 AI 없음':'AI 상태를 알 수 없음');
+        if (!agents.length) counts.push(available?'No AI working':'AI status unknown');
         const outside=rows.reduce((sum,row)=>sum+(row.git?.outside||0),0);
-        counts.push(rows.some(row=>row.git)?'지도에서 바뀐 파일 '+changed.size+'개'+(outside?' · 지도 밖에서 바뀐 파일 '+outside+'개':''):'바뀐 파일을 확인할 수 없음');
+        counts.push(rows.some(row=>row.git)?changed.size+' changed files on the map'+(outside?' · '+outside+' changed outside the map':''):'Cannot check changed files');
         observed.textContent=counts.join(' · ');
       }
       const focused = document.activeElement.dataset.badge;
@@ -182,20 +182,20 @@ function bindActivity(markChanged, openChange, onLive) {
       const parts = rows.map(row => {
         const section = document.createElement('section');
         // 이름이 오면 Orca 작업 공간 이름을, 없으면 이 지도를 연 공간인지만 보인다
-        section.append(element('strong',row.name || (row.current ? '이 지도를 연 작업 공간' : '다른 작업 공간 ' + (++others))));
-        section.append(element('p',row.agents === null ? 'AI 상태를 확인할 수 없음' : row.agents.map(a=>who(a.agent)+' '+a.id+' '+now[a.state]).join(' · ') || '일하는 AI 없음'));
+        section.append(element('strong',row.name || (row.current ? 'Workspace that opened this map' : 'Other workspace ' + (++others))));
+        section.append(element('p',row.agents === null ? 'Cannot check AI status' : row.agents.map(a=>who(a.agent)+' '+a.id+' '+now[a.state]).join(' · ') || 'No AI working'));
         if (row.git) {
-          section.append(element('p',row.git.nodes.length+row.git.outside ? '아직 커밋하지 않은 파일: 지도 안 '+row.git.nodes.length+'개, 지도 밖 '+row.git.outside+'개 · 누가 고쳤는지 모름' : '아직 커밋하지 않은 파일 없음'));
+          section.append(element('p',row.git.nodes.length+row.git.outside ? 'Uncommitted files: '+row.git.nodes.length+' on the map, '+row.git.outside+' outside · editor unknown' : 'No uncommitted files'));
           row.git.nodes.forEach(i => {
-            const badge = element('button',mapped[i].label+' · 지도에서 보기');
+            const badge = element('button',mapped[i].label+' · show on map');
             badge.dataset.badge = row.id + '/' + i;
             if (badge.dataset.badge === focused) restoreFocus = badge;
             badge.onclick = () => openChange(i);
             section.append(badge);
           });
         }
-        section.append(element('small',(row.git ? '변경 확인 ' : '변경을 확인할 수 없음 · 마지막 확인 ')+clock(row.gitAt) +
-          (row.head ? ' · 커밋 ' + row.head.slice(0, 8) + (row.head === commit ? '(지도 근거와 같음)' : '(지도 근거와 다름)') : '')));
+        section.append(element('small',(row.git ? 'Changes checked ' : 'Cannot check changes · last checked ')+clock(row.gitAt) +
+          (row.head ? ' · commit ' + row.head.slice(0, 8) + (row.head === commit ? ' (same as the map evidence)' : ' (differs from the map evidence)') : '')));
         return section;
       });
       byId('rows').replaceChildren(...parts);
@@ -204,7 +204,7 @@ function bindActivity(markChanged, openChange, onLive) {
     } catch {
       if (generation !== epoch) return;
       onLive?.(null);
-      byId('status').textContent = '지도 서버와 연결이 끊김 · 마지막 확인 ' + clock(lastOrca);
+      byId('status').textContent = 'Lost the map server · last checked ' + clock(lastOrca);
       delay = 6000;
     }
     if (generation === epoch) timer = setTimeout(()=>poll(epoch),delay);
@@ -216,8 +216,8 @@ function bindActivity(markChanged, openChange, onLive) {
   byId('live').onclick = () => {
     enabled = !enabled;
     byId('live').setAttribute('aria-pressed',enabled);
-    byId('live').textContent = enabled ? '실시간 보기 끄기' : '실시간 보기 켜기';
-    byId('status').textContent = enabled ? '확인하는 중' : '꺼짐 · 마지막으로 확인한 결과';
+    byId('live').textContent = enabled ? 'Turn off live view' : 'Turn on live view';
+    byId('status').textContent = enabled ? 'Checking' : 'Off · last checked result';
     // 실시간 이름표는 지금 확인한 것만 보인다
     if (!enabled) onLive?.(null);
     refresh();

@@ -40,7 +40,7 @@ window.workMapLines = () => {
         const [k, o] = ax === 'h' ? ['x', 'y'] : ['y', 'x'], gap = Math.abs(a[o] - c[o]);
         const [p0, p1] = span(s, k), [q0, q1] = span(t, k);
         if (!near && gap > 0.01 && gap < 2.5 && Math.min(p1, q1) - Math.max(p0, q0) > 6)
-          near = `${ax === 'h' ? '가로' : '세로'} ${gap.toFixed(1)}px @${Math.round(a.x)},${Math.round(a.y)}`;
+          near = `${ax === 'h' ? 'horizontal' : 'vertical'} ${gap.toFixed(1)}px @${Math.round(a.x)},${Math.round(a.y)}`;
       }
     }
     const pair = l.a + '>' + l.b + ' ' + r.a + '>' + r.b;

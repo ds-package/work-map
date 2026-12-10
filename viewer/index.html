@@ -1,31 +1,31 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 작업 지도</title>
+<title>AI work map</title>
 <link rel="stylesheet" href="map.css">
-<header><strong>AI 작업 지도</strong><span>기준 커밋 <code id="commit"></code></span></header>
+<header><strong>AI work map</strong><span>Pinned commit <code id="commit"></code></span></header>
 <main>
-<h1 id="question">호출 경로 불러오는 중</h1>
-<nav id="demo" hidden aria-label="시연 경로">
-<strong>테마 설정 시연</strong>
-<a id="appLink">설정 직접 해보기</a>
-<a id="writeLink">바꿀 때</a><a id="readLink">다시 열 때</a>
-<p>두 경로는 저장 키 <code>example.theme</code>를 공유합니다. 쓰기와 읽기는 서로 다른 줄입니다.</p>
+<h1 id="question">Loading the call path</h1>
+<nav id="demo" hidden aria-label="Demo paths">
+<strong>Theme setting demo</strong>
+<a id="appLink">Try the setting</a>
+<a id="writeLink">When you change it</a><a id="readLink">When you reopen</a>
+<p>Both paths share the storage key <code>example.theme</code>. Writing and reading are different lines.</p>
 </nav>
-<nav id="entries" hidden aria-label="레포 진입점"></nav>
+<nav id="entries" hidden aria-label="Repository entry points"></nav>
 <h2 id="routeTitle" hidden></h2>
 <div class="workspace">
-<section class="route"><h2>호출 경로 <small id="count"></small></h2><div id="lanes" aria-hidden="true"></div><div class="plot"><svg id="edges" aria-hidden="true"></svg><ol id="board"></ol></div></section>
-<section class="detail" aria-label="선택한 단계의 근거">
-<div class="detailhead"><h2>코드 근거</h2><small id="position"></small></div>
+<section class="route"><h2>Call path <small id="count"></small></h2><div id="lanes" aria-hidden="true"></div><div class="plot"><svg id="edges" aria-hidden="true"></svg><ol id="board"></ol></div></section>
+<section class="detail" aria-label="Evidence for the selected step">
+<div class="detailhead"><h2>Code evidence</h2><small id="position"></small></div>
 <h3 tabindex="-1" id="label"></h3><a id="evidence" target="_blank" rel="noopener"></a>
 <pre><code id="source"></code></pre>
-<p id="relation"></p><button id="prev" type="button">← 이전 단계</button> <button id="next" type="button">다음 파일 읽기 →</button>
+<p id="relation"></p><button id="prev" type="button">← Previous step</button> <button id="next" type="button">Read the next file →</button>
 </section></div>
-<details id="activityPanel" hidden><summary>지금 일하는 AI</summary><button id="live" aria-pressed="false">실시간 보기 켜기</button><p id="status">꺼짐 · 켜면 2초마다 Orca와 Git을 확인합니다</p><div id="rows"></div></details>
-<details id="sample" hidden><summary>작업 상태 보기 · 모의 데이터</summary>
-<p>예제 작업 공간 · 사람 확인 대기</p>
-<p>변경 파일 1개 · 작성자 미확인</p>
-<button id="changed">storage.js 변경 근거 보기</button></details>
+<details id="activityPanel" hidden><summary>AI working now</summary><button id="live" aria-pressed="false">Turn on live view</button><p id="status">Off · when on, checks Orca and Git every 2 seconds</p><div id="rows"></div></details>
+<details id="sample" hidden><summary>Work status · sample data</summary>
+<p>Example workspace · waiting for a person</p>
+<p>1 changed file · author unknown</p>
+<button id="changed">See the storage.js change evidence</button></details>
 </main><script src="map.js"></script></html>

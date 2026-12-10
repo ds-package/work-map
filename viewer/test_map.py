@@ -29,8 +29,8 @@ class WorkMapTest(unittest.TestCase):
         self.assertEqual(graph["copy"], spec["copy"])
         with self.assertRaises(viewer.MapInputError):
             viewer.structure(repo, dict(spec, copy=[]))
-        self.assertIn("인풋 1개 → 파이프라인 3단계", viewer.ask(graph, lines, ""))
-        self.assertIn("→ 아웃풋 2개", viewer.ask(graph, lines, ""))
+        self.assertIn("1 inputs → 3 pipeline stages", viewer.ask(graph, lines, ""))
+        self.assertIn("→ 2 outputs", viewer.ask(graph, lines, ""))
 
         with patch.object(viewer, "ThreadingHTTPServer"), \
                 patch.object(viewer, "Activity") as activity, patch("builtins.print"):
@@ -224,18 +224,18 @@ class WorkMapTest(unittest.TestCase):
             self.assertEqual(lines, ["example"] * len(sources))
             config = repo / "route.json"
             for field, value, hint in [
-                ("file", "/private/synthetic-marker.css", "상대"),
-                ("file", "synthetic-marker/credentials.vue", "상대"),
-                ("file", "missing-synthetic-marker.html", "커밋"),
-                ("file", ".git/config.yml", "상대"),
-                ("file", "../ui.css", "상대"),
-                ("file", ".env.json", "상대"),
-                ("file", ".github/untracked.yml", "커밋"),
-                ("file", "link.css", "일반 파일"),
+                ("file", "/private/synthetic-marker.css", "relative"),
+                ("file", "synthetic-marker/credentials.vue", "relative"),
+                ("file", "missing-synthetic-marker.html", "commit"),
+                ("file", ".git/config.yml", "relative"),
+                ("file", "../ui.css", "relative"),
+                ("file", ".env.json", "relative"),
+                ("file", ".github/untracked.yml", "commit"),
+                ("file", "link.css", "regular file"),
                 ("file", "large.css", "2 MB"),
                 ("file", "binary.vue", "UTF-8"),
                 ("file", "other.html", "UTF-8"),
-                ("line", 0, "줄 번호"),
+                ("line", 0, "line number"),
                 ("lane", ["synthetic-marker"], "lane"),
             ]:
                 with self.subTest(field=field, hint=hint):
@@ -244,7 +244,7 @@ class WorkMapTest(unittest.TestCase):
                     result = subprocess.run([sys.executable, viewer.HERE / "map.py", repo, config],
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode, 1)
-                    self.assertIn("2단계", result.stderr)
+                    self.assertIn("step 2", result.stderr)
                     self.assertIn(hint, result.stderr)
                     for private in ("synthetic-marker", directory, "Traceback", "fatal:"):
                         self.assertNotIn(private, result.stderr)

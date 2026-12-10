@@ -61,8 +61,8 @@ def mail(messages, chats, now):
         src, dst = m.get("from_handle"), m.get("to_handle")
         answered = replied(messages, i)
         target = chats.get(next(iter(UUID.findall(dst or "")), None))
-        out.append(dict(source=NAMES.get(request.get("from"), request.get("from") or "읽을 수 없음"),
-                        target=target or "읽을 수 없음", kind="넘김" if m["type"] == "handoff" else "질문",
+        out.append(dict(source=NAMES.get(request.get("from"), request.get("from") or "unreadable"),
+                        target=target or "unreadable", kind="handoff" if m["type"] == "handoff" else "question",
                         open=m["type"] == "question" and not answered, at=m["created_at"]))
     return out[:6]
 
@@ -161,7 +161,7 @@ def board(orca, groups, now=None):
             loose = [x for x in (worker(dict(latest=d, state=w.get("state"), title=w.get("title")))
                                  for d, w in mine.get(n, {}).items() if w.get("state") == "working" and d not in seen) if x]
             if loose:
-                items.append(dict(number=None, title="항목 없이 시작한 일", status="loose", workers=loose[:5]))
+                items.append(dict(number=None, title="Work started without an item", status="loose", workers=loose[:5]))
         bot = next(b for b in bots if b.get("name") == n)
         out.append(dict(name=NAMES.get(n, n), agent=bot.get("agent"), items=items[:6] if items is not None else None,
                         work=page is not None and got[(n, "work")] is not None))

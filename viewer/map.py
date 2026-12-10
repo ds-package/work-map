@@ -46,95 +46,95 @@ SOURCE_TYPES = {
 
 def read_step(repo, commit, step, number, has_next):
     def invalid(hint):
-        return MapInputError(f"{number}단계 · {hint}")
+        return MapInputError(f"step {number} · {hint}")
 
     if not isinstance(step, dict):
-        raise invalid("단계는 JSON 객체로 작성하세요")
+        raise invalid("Write each step as a JSON object")
     path = step.get("file")
     if not isinstance(path, str) or not re.fullmatch(r"[\w/ .-]+", path):
-        raise invalid("file에 공개할 상대 소스 경로를 지정하세요")
+        raise invalid("Set file to a relative source path you can publish")
     parts = path.split("/")
     # 점 폴더(.claude, .github)도 기준 커밋에 추적된 일반 파일이면 근거로 쓴다. 상대 이동, .git 내부, .env 계열만 막는다
     if (any(part in {"", ".", ".."} or part.lower() == ".git" or part.lower().startswith(".env") for part in parts)
             or Path(path).suffix.lower() not in SOURCE_TYPES
             or PRIVATE_PATH.search(path)):
-        raise invalid("file의 상대 경로와 허용 확장자를 확인하세요")
+        raise invalid("Check the relative path and allowed extension of file")
     try:
         entry = git(repo, "ls-tree", "--full-tree", "-lz", commit, "--", path)
         fields = entry.partition(b"\t")[0].split()
         if len(fields) != 4 or fields[0] not in {b"100644", b"100755"} or fields[1] != b"blob":
-            raise invalid("기준 커밋에 file이 일반 파일로 있는지 확인하세요")
+            raise invalid("Check that file is a regular file at the pinned commit")
         if int(fields[3]) > 2_000_000:
-            raise invalid("file은 2 MB 이내여야 합니다")
+            raise invalid("file must be 2 MB or less")
         raw = git(repo, "cat-file", "blob", fields[2])
     except (OSError, subprocess.SubprocessError):
-        raise invalid("기준 커밋에 file이 일반 파일로 있는지 확인하세요") from None
+        raise invalid("Check that file is a regular file at the pinned commit") from None
     try:
         if b"\0" in raw:
-            raise invalid("file에 UTF-8 텍스트 소스를 지정하세요")
+            raise invalid("Set file to a UTF-8 text source")
         source = raw.decode().removesuffix("\n").split("\n") if raw else []
     except UnicodeDecodeError:
-        raise invalid("file에 UTF-8 텍스트 소스를 지정하세요") from None
+        raise invalid("Set file to a UTF-8 text source") from None
     line = step.get("line")
     if type(line) is not int or not 1 <= line <= len(source):
-        raise invalid("line에 기준 커밋의 파일 범위 안 줄 번호를 지정하세요")
+        raise invalid("Set line to a line number inside the file at the pinned commit")
     relation = step.get("next") if has_next else ""
     for field, value in (("label", step.get("label")), ("lane", step.get("lane")), ("next", relation)):
         if not isinstance(value, str) or len(value) > 64:
-            raise invalid(f"{field}에 64자 이내의 문자열을 지정하세요")
+            raise invalid(f"Set {field} to a string of 64 characters or less")
     excerpt = source[line - 1].strip()
     if len(excerpt) > 500 or re.search(r"/(?:Users|home)/|[A-Za-z]:\\Users\\|-----BEGIN .*PRIVATE KEY", excerpt):
-        raise invalid("공개할 수 있는 짧은 근거 줄을 선택하세요")
+        raise invalid("Pick a short evidence line that is safe to publish")
     node = dict(file=path, line=line, label=step["label"], lane=step["lane"], next=relation)
     return node, excerpt
 
 
 def pinned(repo, commit, hint):
     if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise MapInputError(f"{hint}에 40자리 기준 커밋을 지정하세요")
+        raise MapInputError(f"Set {hint} to a 40-character pinned commit")
     try:
         if git(repo, "cat-file", "-t", commit).strip() != b"commit":
-            raise MapInputError(f"{hint}에 대상 레포의 커밋을 지정하세요")
+            raise MapInputError(f"Set {hint} to a commit in the target repository")
     except (OSError, subprocess.SubprocessError):
-        raise MapInputError(f"{hint}의 레포에 기준 커밋이 있는지 확인하세요") from None
+        raise MapInputError(f"Check that the pinned commit of {hint} is in the repository") from None
 
 
 def structure(repo, spec, sources=None):
     """sources: 이름 → 다른 레포 경로. 단계의 source가 그 이름이면 spec.sources[이름] 커밋에서 근거를 읽는다."""
     if not isinstance(spec, dict):
-        raise MapInputError("지도 입력은 JSON 객체로 작성하세요")
+        raise MapInputError("Write the map input as a JSON object")
     commit = spec.get("commit")
     pinned(repo, commit, "commit")
     sources, pins = sources or {}, spec.get("sources") or {}
     if not isinstance(pins, dict) or set(pins) - set(sources):
-        raise MapInputError("sources의 레포를 --source 이름=경로로 함께 지정하세요")
+        raise MapInputError("Pass each repository in sources with --source name=path")
     for name, other in pins.items():
         pinned(sources[name], other, f"sources.{name}")
     question = spec.get("question")
     if not isinstance(question, str) or not 1 <= len(question) <= 180:
-        raise MapInputError("question에 질문을 1~180자로 요약하세요")
+        raise MapInputError("Sum up question in 1 to 180 characters")
     whole = spec.get("view") == "a6"
     routes = spec.get("routes", [spec])
     if not isinstance(routes, list) or not 1 <= len(routes) <= 5:
-        raise MapInputError("routes에 1~5개 진입점을 지정하세요")
+        raise MapInputError("Set 1 to 5 entry points in routes")
     nodes, lines = [], []
     entries = []
     for route in routes:
         if not isinstance(route, dict):
-            raise MapInputError("각 경로는 JSON 객체로 작성하세요")
+            raise MapInputError("Write each route as a JSON object")
         steps = route.get("steps")
         if not isinstance(steps, list) or not 1 <= len(steps) <= (64 if whole else LIMIT):
-            raise MapInputError("전체 지도 근거는 1~64개입니다" if whole else "steps에 1~12개 단계를 지정하세요")
+            raise MapInputError("A whole map has 1 to 64 evidence lines" if whole else "Set 1 to 12 steps in steps")
         if "routes" in spec:
             for key, limit in (("title", 64), ("question", 180)):
                 if not isinstance(route.get(key), str) or not 1 <= len(route[key]) <= limit:
-                    raise MapInputError("진입점의 title과 question을 확인하세요")
+                    raise MapInputError("Check the title and question of each entry point")
             entries.append(dict(title=route["title"], question=route["question"],
                                 start=len(nodes), end=len(nodes) + len(steps)))
         for number, step in enumerate(steps, 1):
             source = step.get("source") if isinstance(step, dict) else None
             if source is not None and source not in pins:
-                raise MapInputError(f"{number}단계 · source는 sources에 있는 이름이어야 합니다")
+                raise MapInputError(f"step {number} · source must be a name in sources")
             node, excerpt = read_step(sources[source] if source else repo, pins[source] if source else commit,
                                       step, number, not whole and number < len(steps))
             if source:
@@ -144,7 +144,7 @@ def structure(repo, spec, sources=None):
     graph = dict(commit=commit, question=question, nodes=nodes, entries=entries)
     if "copy" in spec:
         if not isinstance(spec["copy"], dict):
-            raise MapInputError("copy는 객체여야 합니다")
+            raise MapInputError("copy must be an object")
         graph["copy"] = spec["copy"]
     if whole and isinstance(spec.get("map"), dict):
         graph["map"] = read_map(spec["map"], nodes)
@@ -160,35 +160,35 @@ def read_map(data, steps):
         return MapInputError(f"map · {hint}")
 
     if not isinstance(data, dict) or not text(data.get("title"), 64) or not text(data.get("intro"), 300):
-        raise fail("title(64자)과 intro(300자)를 지정하세요")
+        raise fail("Set title (64 characters) and intro (300 characters)")
     lanes = data.get("columns")
     kinds = [lane[0] if isinstance(lane, list) else None for lane in lanes] if isinstance(lanes, list) else []
     if (not 2 <= len(kinds) <= 8 or kinds[0] != "input" or kinds[-1] != "output"
             or any(kind != "stage" for kind in kinds[1:-1])
             or not all(len(lane) in (3, 4) and all(text(v, 64) for v in lane[1:3])
                        and (len(lane) == 3 or text(lane[3], 200)) for lane in lanes)):
-        raise fail("columns는 [종류, 이름, 설명, 자세한 설명(선택, 200자)]이고 input, stage 0~6개, output 순입니다")
+        raise fail("columns are [kind, name, summary, detail (optional, 200 characters)] in the order input, 0 to 6 stages, output")
     nodes, ids = data.get("nodes"), set()
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= 40:
-        raise fail("nodes에 점 1~40개를 지정하세요")
+        raise fail("Set 1 to 40 points in nodes")
     for node in nodes:
         if (not isinstance(node, list) or len(node) != 7 or not re.fullmatch(r"[A-Za-z]{1,8}", str(node[0]))
                 or not all(type(v) is int and 0 <= v <= 9 for v in node[1:4]) or node[2] >= len(lanes)
                 or not all(text(v, 64) for v in node[4:]) or node[0] in ids):
-            raise fail("nodes는 [id, 단계, 레인, 줄, 이름, 설명, 폴더]입니다")
+            raise fail("nodes are [id, column, lane, row, name, summary, folder]")
         ids.add(node[0])
     edges = data.get("edges")
     if not isinstance(edges, list) or not all(
             isinstance(e, str) and (m := re.fullmatch(r"(\w+)>(\w+)(?::(?:main|keep))?", e))
             and {m[1], m[2]} <= ids for e in edges):
-        raise fail("edges는 'a>b' 또는 'a>b:main' 꼴이고 두 점이 nodes에 있어야 합니다")
+        raise fail("edges look like 'a>b' or 'a>b:main' and both points must be in nodes")
     scenes = data.get("scenes", [])
     if not isinstance(scenes, list) or len(scenes) > 5 or not all(
             isinstance(s, dict) and text(s.get("title"), 64) and isinstance(s.get("ids"), list)
             and 2 <= len(s["ids"]) <= 12 and set(s["ids"]) <= ids for s in scenes):
-        raise fail("scenes는 {title, ids} 0~5개입니다")
+        raise fail("scenes are 0 to 5 {title, ids}")
     if not all(set(step["label"].split(">")) <= ids for step in steps):
-        raise fail("steps의 label에 nodes의 id를 쓰세요")
+        raise fail("Use node ids as step labels")
     return dict(title=data["title"], intro=data["intro"], columns=lanes, nodes=arrange(nodes, edges), edges=edges,
                 scenes=[dict(title=s["title"], ids=s["ids"]) for s in scenes])
 
@@ -283,7 +283,7 @@ def worktrees(repo):
 def orca(*args):
     data = json.loads(run(os.environ.get("ORCA_CLI_COMMAND") or "orca", *args, "--environment", "local", "--json"))
     if not data.get("ok"):
-        raise ValueError("Orca 조회 실패")
+        raise ValueError("Orca query failed")
     return data["result"]
 
 
@@ -380,7 +380,7 @@ class Activity:
         if time.monotonic() < self.until:
             return self.cache
         if common_dir(self.repo) != self.common:
-            raise ValueError("선택 레포가 변경됐습니다")
+            raise ValueError("The selected repository changed")
         roots = list(dict.fromkeys([self.repo, *worktrees(self.repo)]))
         paths = []
         partial = len(roots) > LIMIT
@@ -452,7 +452,7 @@ class Replay:
                       seq=int(lap) * len(self.steps) + i + 1)
                  for i, (t, who, node, op) in enumerate(self.steps) if t <= within]
         logs = {kind: dict(at=iso(now), unknown=0, skipped=0, state="ok") for kind in ("claude", "codex")}
-        return dict(rows=[dict(id="demo", name="시연", current=True, head=None, git=dict(nodes=[], outside=0),
+        return dict(rows=[dict(id="demo", name="Demo", current=True, head=None, git=dict(nodes=[], outside=0),
                                gitAt=iso(now), agents=self.agents)],
                     orcaAt=iso(now), partial=False, talks=[], unlinked=0, logs=logs, logAt=iso(now),
                     moves=[m for m in moves if m["seq"] > after])
@@ -463,7 +463,7 @@ def skill_files(graph, skills):
     files = [dict(file=n["file"], id=n["label"], label=n["label"]) for n in graph["nodes"] if ">" not in n["label"]]
     ids = {f["id"] for f in files}
     if not isinstance(skills, dict) or not set(skills.values()) <= ids:
-        raise MapInputError("skills에 스킬 이름과 지도 점 id를 짝지어 주세요")
+        raise MapInputError("Pair skill names with map point ids in skills")
     return files + [dict(file="skill:" + name, id=node, label=name) for name, node in skills.items()]
 
 
@@ -530,7 +530,7 @@ def serve(repo, spec, port, sources=None, static=False, check=None):
     if demo and not skills:
         restore = spec.get("restore")
         if not isinstance(restore, dict):
-            raise MapInputError("시연의 restore에 다시 열기 경로를 지정하세요")
+            raise MapInputError("Set the reopen route in the demo's restore")
         add_route("read/", *structure(repo, dict(restore, commit=graph["commit"])))
         # Only the example shipped with this viewer is executable in demo mode.
         example = EXAMPLES / "preferences"
@@ -590,14 +590,14 @@ def serve(repo, spec, port, sources=None, static=False, check=None):
 
 def column_title(columns, i):
     kind, name = columns[i][:2]
-    return ("인풋" if kind == "input" else "아웃풋" if kind == "output" else f"{i}단계") + " · " + name
+    return ("input" if kind == "input" else "output" if kind == "output" else f"stage {i}") + " · " + name
 
 
 def ask(graph, lines, query, full=False):
     """Text answer for agents: the map's input, stages and output, or where one file sits and its evidence lines."""
     data = graph.get("map")
     if data is None:
-        return "error: 이 지도 JSON에는 열 정보(map)가 없습니다. 인풋·단계·아웃풋 질의는 map이 있는 지도만 됩니다\n"
+        return "error: this map JSON has no column info (map). Input, stage and output queries need a map\n"
     columns, nodes = data["columns"], data["nodes"]
     names = {n[0]: n[4] for n in nodes}
     clip = (lambda text: text) if full else (lambda text: text if len(text) <= 80 else text[:79] + "…")
@@ -605,31 +605,31 @@ def ask(graph, lines, query, full=False):
         stages = [c[1] for c in columns if c[0] == "stage"]
         count = lambda kind: sum(columns[n[2]][0] == kind for n in nodes)
         out = [f"map: {data['title']}",
-               f"flow: 인풋 {count('input')}개 → 파이프라인 {len(stages)}단계({' → '.join(stages)}) → 아웃풋 {count('output')}개",
+               f"flow: {count('input')} inputs → {len(stages)} pipeline stages ({' → '.join(stages)}) → {count('output')} outputs",
                f"columns[{len(columns)}]{{column,{'desc,' if full else ''}nodes}}:"]
         for i, column in enumerate(columns):
             members = " ".join(n[4] if not full else f"{n[4]}({n[5]})" for n in sorted(nodes, key=lambda n: n[1]) if n[2] == i)
             out.append(f"  {column_title(columns, i)},{column[2] + ',' if full else ''}{members}")
-        out.append("help: --ask <파일 경로>로 파일 하나의 자리와 근거 줄을 봅니다" + ("" if full else ". --full은 열 설명과 점 설명까지"))
+        out.append("help: --ask <file path> shows where one file sits and its evidence lines" + ("" if full else ". --full adds column and point details"))
         return "\n".join(out) + "\n"
     owner = file_owners(graph["nodes"])
     hits = [f for f in owner if f == query] or [f for f in owner if f.endswith("/" + query)]
     ids = {owner[f] for f in hits} or {n[0] for n in nodes if n[4] == query or n[0] == query}
     if not ids:
-        return f"file: {query}\nat: 지도에 없음\nhelp: --ask만 주면 지도에 있는 점 목록이 나옵니다\n"
+        return f"file: {query}\nat: not on the map\nhelp: --ask alone lists the points on the map\n"
     out = []
     order = lambda node: 1 + sorted((n for n in nodes if n[2] == node[2]), key=lambda n: (n[1], n[3])).index(node)
     for node in (n for n in nodes if n[0] in ids):
-        files = sorted(f for f in hits if owner[f] == node[0]) or ["(레포 밖 점)"]
-        out += [f"file: {files[0]}", f"at: {column_title(columns, node[2])} · {order(node)}번째 · {node[4]} ({node[5]})"]
+        files = sorted(f for f in hits if owner[f] == node[0]) or ["(point outside the repository)"]
+        out += [f"file: {files[0]}", f"at: {column_title(columns, node[2])} · #{order(node)} · {node[4]} ({node[5]})"]
         links = [(step, line) for step, line in zip(graph["nodes"], lines) if node[0] in step["label"].split(">")]
         out.append(f"evidence[{len(links)}]{{relation,at,line}}:")
         for step, line in links if full else links[:8]:
             a, _, b = step["label"].partition(">")
-            relation = f"{names[a]} → {names[b]}" if b else "파일 근거"
+            relation = f"{names[a]} → {names[b]}" if b else "file evidence"
             out.append(f"  {relation},{step['file']}:{step['line']},{clip(line)}")
         if not full and len(links) > 8:
-            out.append(f"  … {len(links) - 8}개 더, --full로 모두")
+            out.append(f"  … {len(links) - 8} more, --full for all")
     return "\n".join(out) + "\n"
 
 
@@ -638,40 +638,40 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("route", type=Path)
     parser.add_argument("--port", type=int, default=0)
-    parser.add_argument("--source", action="append", default=[], metavar="이름=경로",
-                        help="근거를 함께 읽을 다른 레포(예: docs=../docs)")
-    parser.add_argument("--demo", action="store_true", help="스킬 지도를 예제 재생으로 연다(실제 활동을 읽지 않음)")
-    parser.add_argument("--ask", nargs="?", const="", metavar="파일",
-                        help="화면 없이 글로 답한다. 값 없이 쓰면 인풋·단계·아웃풋 요약, 파일 경로를 주면 그 파일의 자리와 근거 줄")
-    parser.add_argument("--full", action="store_true", help="--ask·--check-lines 출력을 줄이지 않는다")
+    parser.add_argument("--source", action="append", default=[], metavar="name=path",
+                        help="another repository to read evidence from (for example docs=../docs)")
+    parser.add_argument("--demo", action="store_true", help="open the skill map as an example replay (reads no real activity)")
+    parser.add_argument("--ask", nargs="?", const="", metavar="file",
+                        help="answer as text without a screen. Alone it sums up inputs, stages and outputs; with a file path it shows where that file sits and its evidence lines")
+    parser.add_argument("--full", action="store_true", help="do not shorten --ask or --check-lines output")
     parser.add_argument("--static", action="store_true",
-                        help="실시간 보기 없이 연다. 세션 기록·Orca를 읽지 않는다(사내·남의 레포)")
+                        help="open without live view. Reads no session logs or Orca (for work or other people's repositories)")
     parser.add_argument("--check-lines", action="store_true",
-                        help="헤드리스 Chrome 1440x900에서 보드 선의 겹침·엇갈림·글자 위 지나감·뭉침을 세고 기준을 넘으면 1로 끝난다")
-    parser.add_argument("--shot", metavar="파일.png", help="--check-lines가 잰 화면을 PNG로 남긴다")
+                        help="count board line overlaps, crossings, lines over text and clumps in headless Chrome 1440x900, and exit 1 above the limits")
+    parser.add_argument("--shot", metavar="file.png", help="save the screen --check-lines measured as a PNG")
     args = parser.parse_args()
     try:
         try:
             root = Path(os.fsdecode(git(args.repo, "rev-parse", "--show-toplevel")).strip()).resolve()
         except (OSError, subprocess.SubprocessError):
-            raise MapInputError("대상 레포 경로와 Git 실행 상태를 확인하세요") from None
+            raise MapInputError("Check the target repository path and that Git runs") from None
         try:
             spec = json.loads(args.route.read_text(encoding="utf-8"))
         except (OSError, ValueError, RecursionError):
-            raise MapInputError("경로 JSON 파일의 위치와 UTF-8 JSON 문법을 확인하세요") from None
+            raise MapInputError("Check the route JSON file location and its UTF-8 JSON syntax") from None
         if not 0 <= args.port <= 65535:
-            raise MapInputError("포트 번호는 0~65535 사이로 지정하세요")
+            raise MapInputError("Set the port between 0 and 65535")
         if args.demo:
             spec = dict(spec, demo=True)
         sources = {}
         for value in args.source:
             name, _, location = value.partition("=")
             if not re.fullmatch(r"[a-z]{1,16}", name) or not location:
-                raise MapInputError("--source는 이름=경로로 지정하세요")
+                raise MapInputError("Pass --source as name=path")
             try:
                 sources[name] = Path(os.fsdecode(git(Path(location).expanduser(), "rev-parse", "--show-toplevel")).strip()).resolve()
             except (OSError, subprocess.SubprocessError):
-                raise MapInputError(f"--source {name}의 레포 경로를 확인하세요") from None
+                raise MapInputError(f"Check the repository path of --source {name}") from None
         if args.ask is not None:
             sys.stdout.write(ask(*structure(root, spec, sources), args.ask, args.full))
             raise SystemExit(0)
@@ -684,6 +684,6 @@ if __name__ == "__main__":
     except MapInputError as exc:
         parser.exit(1, f"{exc}\n")
     except ERRORS:
-        parser.exit(1, "뷰어 파일, Git 접근 상태와 로컬 포트 사용 여부를 확인하세요\n")
+        parser.exit(1, "Check the viewer files, Git access and whether the local port is free\n")
     except KeyboardInterrupt:
         pass

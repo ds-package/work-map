@@ -21,7 +21,7 @@ small{color:var(--sub);font-size:13px;font-weight:500}
 #board button{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;border:1px solid var(--hair);border-radius:10px;background:white;padding:14px 18px;align-items:center;overflow-wrap:anywhere}
 #board button small{grid-column:1/-1}
 #board button[aria-pressed=true]{background:#e1eee1;border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
-#board button[aria-pressed=true] small::after{content:' · 선택됨'}
+#board button[aria-pressed=true] small::after{content:' · selected'}
 #board code{font-size:12px;color:var(--sub)}
 #board li>span{display:block;font-size:13px;color:var(--sub);padding:8px 4px}
 .detail{position:sticky;top:16px;background:white;border:1px solid var(--hair);border-radius:14px;padding:clamp(18px,3vw,36px);overflow-wrap:anywhere}
@@ -51,7 +51,7 @@ button:disabled{opacity:.5;cursor:default}
 .repository h1{margin-bottom:18px}
 #board li.reference::after{border-left-style:dotted}
 #board li.visited::after{border-left-color:var(--accent);border-left-width:3px}
-#board .changed small::before{content:'커밋 전 수정 · ';color:#8a4008;font-weight:700}
+#board .changed small::before{content:'uncommitted · ';color:#8a4008;font-weight:700}
 .repository #activityPanel{position:relative;margin-top:22px;padding-bottom:0}
 .repository #rows{max-height:185px;overflow:auto;overflow-anchor:none}
 @media(max-width:740px){#entries{gap:5px}#entries button{min-width:0;flex:1;padding:8px;font-size:14px}.repository .detail{scroll-margin-top:8px}}
@@ -72,6 +72,6 @@ button:disabled{opacity:.5;cursor:default}
 #board.matrix button{display:block;padding:9px 12px}
 #board.matrix button>*{display:block}
 #board.matrix button small::before{content:counter(step,decimal-leading-zero) ' · '}
-#board.matrix button.changed small::before{content:counter(step,decimal-leading-zero) ' · 커밋 전 수정 · '}
+#board.matrix button.changed small::before{content:counter(step,decimal-leading-zero) ' · uncommitted · '}
 #board.matrix li>span{padding:3px 0 0;text-align:center;font-size:12px}
 }

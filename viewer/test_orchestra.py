@@ -108,7 +108,7 @@ class BoardTest(unittest.TestCase):
     def test_mail_and_privacy(self):
         mail = self.out["mail"]
         self.assertEqual([(m["kind"], m["source"], m["target"], m["open"]) for m in mail],
-                         [("질문", "담당봇", "리뷰봇", True), ("넘김", "담당봇", "리뷰봇", False)])
+                         [("question", "담당봇", "리뷰봇", True), ("handoff", "담당봇", "리뷰봇", False)])
         text = json.dumps(self.out, ensure_ascii=False)
         for secret in ("문서 비밀 경로", "질문 본문", "답 본문", "열린 질문 본문"):
             self.assertNotIn(secret, text)

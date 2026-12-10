@@ -11,7 +11,7 @@ const WIDTH = flag('--width', 1440), HEIGHT = flag('--height', 900), MAX_CROSS =
 const full = rest.includes('--full');
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if (!url || !existsSync(CHROME)) {
-  console.log(url ? 'error: Chrome을 찾지 못했습니다\nhelp: CHROME_BIN에 Chrome 실행 파일 경로를 지정하세요' : 'usage: node lines.mjs <지도 주소> [--max-crossings N] [--full] [--shot 파일.png]');
+  console.log(url ? 'error: Chrome not found\nhelp: set CHROME_BIN to the Chrome executable path' : 'usage: node lines.mjs <map url> [--max-crossings N] [--full] [--shot file.png]');
   process.exit(2);
 }
 
@@ -33,7 +33,7 @@ const done = async code => {
 };
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => done(130));
 // 전체 시간 제한: 화면이 멈추거나 연결이 끊겨도 60초 안에 끝낸다
-setTimeout(() => { console.log('error: 선 검사가 60초 안에 끝나지 않았습니다'); done(2); }, 60000).unref();
+setTimeout(() => { console.log('error: the line check did not finish in 60 seconds'); done(2); }, 60000).unref();
 try {
   let port;
   for (let i = 0; i < 100 && !port; i++) {
@@ -42,8 +42,8 @@ try {
   }
   const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page');
   const socket = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r, j) => { socket.addEventListener('open', r, {once: true}); socket.addEventListener('error', () => j(Error('Chrome 연결 실패')), {once: true}); });
-  const closed = new Promise((_, j) => socket.addEventListener('close', () => j(Error('Chrome 연결이 끊김')), {once: true}));
+  await new Promise((r, j) => { socket.addEventListener('open', r, {once: true}); socket.addEventListener('error', () => j(Error('Chrome connection failed')), {once: true}); });
+  const closed = new Promise((_, j) => socket.addEventListener('close', () => j(Error('Lost the Chrome connection')), {once: true}));
   closed.catch(() => {});
   let id = 0;
   const call = (method, params) => new Promise((resolve, reject) => {
@@ -52,7 +52,7 @@ try {
     socket.addEventListener('message', on);
     socket.send(JSON.stringify({id: n, method, params}));
     closed.catch(reject);
-    setTimeout(() => reject(Error(method + ' 응답 없음')), 15000);
+    setTimeout(() => reject(Error(method + ' no response')), 15000);
   });
   await call('Emulation.setDeviceMetricsOverride', {width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false});
   await call('Page.navigate', {url});
@@ -72,7 +72,7 @@ try {
     (await import('node:fs')).writeFileSync(shot, Buffer.from(data, 'base64'));
   }
   socket.close();
-  if (!result) { console.log('error: 보드의 선을 찾지 못했습니다\nhelp: 주소가 view a6 보드 지도인지 확인하세요'); done(2); }
+  if (!result) { console.log('error: no board lines found\nhelp: check that the url is a view a6 board map'); done(2); }
   else {
     // 엇갈림 기준: 선 하나에 평균 한 번까지. 겹침·글자 위 지나감·뭉침은 하나도 허용하지 않는다
     const limit = MAX_CROSS >= 0 ? MAX_CROSS : result.lines;
@@ -83,12 +83,12 @@ try {
       const list = full ? result[k] : result[k].slice(0, 6);
       console.log(`${k}[${result[k].length}]:`);
       for (const item of list) console.log('  ' + item);
-      if (list.length < result[k].length) console.log(`  … ${result[k].length - list.length}개 더, --full로 모두`);
+      if (list.length < result[k].length) console.log(`  … ${result[k].length - list.length} more, --full for all`);
     }
     console.log(fails.length ? 'fail: ' + fails.map(([k, max]) => `${k} ${result[k].length} > ${max}`).join(', ') : 'ok');
     done(fails.length ? 1 : 0);
   }
 } catch (error) {
-  console.log('error: 선 검사 실패 · ' + String(error?.message ?? error).slice(0, 120));
+  console.log('error: line check failed · ' + String(error?.message ?? error).slice(0, 120));
   done(2);
 }

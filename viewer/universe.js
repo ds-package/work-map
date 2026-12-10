@@ -39,7 +39,7 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
         }
         const group = groups.get(gk), [kind, column] = g.map.columns[col];
         const n = add({key: g.key, id, label, about, group, map: g.title,
-          column: (kind === 'input' ? '인풋' : kind === 'output' ? '아웃풋' : col + '단계') + ' · ' + column});
+          column: (kind === 'input' ? 'Input' : kind === 'output' ? 'Output' : 'Stage ' + col) + ' · ' + column});
         group.count++;
         links.push({a: group.hub, b: n, hub: true});
       }
@@ -290,13 +290,13 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   const make = (tag, className, text) => Object.assign(document.createElement(tag), className ? {className} : {}, text != null ? {textContent: text} : {});
   function info() {
     const n = selected && sim.byKey[selected];
-    if (!n) { infoBox.replaceChildren(make('p', 'empty', '점을 누르면 여기에 보입니다')); return; }
+    if (!n) { infoBox.replaceChildren(make('p', 'empty', 'Select a dot to see it here')); return; }
     const links = sim.links.filter(l => !l.hub && (l.a === n || l.b === n)).length;
     const rows = [make('strong', null, n.path || n.label),
-      make('p', null, n.hub ? `${n.map} · 폴더 · 파일 ${n.group.count}개` : `${n.map} · ${n.column} · ${n.group.name}`)];
-    if (!n.hub) rows.push(make('p', 'about', n.about), make('p', null, `연결 ${links}개`));
+      make('p', null, n.hub ? `${n.map} · folder · ${n.group.count} files` : `${n.map} · ${n.column} · ${n.group.name}`)];
+    if (!n.hub) rows.push(make('p', 'about', n.about), make('p', null, `${links} links`));
     if (!n.hub && n.key !== current && jump) {
-      const go = make('button', null, '이 지도에서 근거 보기');
+      const go = make('button', null, 'See the evidence in this map');
       go.type = 'button';
       go.onclick = () => jump(n.key, n.id);
       rows.push(go);
@@ -321,7 +321,7 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
     all.checked = on.length === sim.groups.length;
     all.indeterminate = on.length > 0 && on.length < sim.groups.length;
     panel.querySelector('.stats').textContent =
-      `점 ${sim.nodes.filter(shown).length} · 선 ${sim.links.filter(l => shown(l.a) && shown(l.b)).length} · 무리 ${on.length}`;
+      `${sim.nodes.filter(shown).length} dots · ${sim.links.filter(l => shown(l.a) && shown(l.b)).length} lines · ${on.length} groups`;
   }
   // 끈 무리의 점을 고르고 있었으면 고름을 푼다
   function dropHidden() {
@@ -342,7 +342,7 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   panel.addEventListener('transitionend', () => { if (autoFit) { fit(); request(); } });
   const togetherBox = panel.querySelector('.together');
   togetherBox.hidden = !galaxies;
-  if (galaxies) togetherBox.querySelector('span').textContent = '지도 ' + galaxies.length + '개 함께 보기';
+  if (galaxies) togetherBox.querySelector('span').textContent = 'Show ' + galaxies.length + ' maps together';
   togetherBox.querySelector('input').checked = together;
   togetherBox.querySelector('input').onchange = event => {
     together = window.workMapTogether = event.target.checked;

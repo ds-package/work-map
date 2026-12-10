@@ -4,7 +4,7 @@ const make = (tag, className, text) => Object.assign(document.createElement(tag)
 const icon = (name, size) => Object.assign(make('img'), {src: 'icons/' + name + '.svg', alt: '', width: size, height: size});
 const PATHLIKE = /^[\w.~\-/<>]+$/;
 // shortcut: 폴더가 아닌 위치는 이름으로 아이콘을 고른다(홈 아래 폴더 · ~기록 · ~출력). 지도 데이터에 위치 종류가 생기면 그 값으로 바꾼다
-const placeIcon = fold => fold.startsWith('~') ? 'flower' : /기록/.test(fold) ? 'terminal' : /출력/.test(fold) ? 'anchor' : 'folder';
+const placeIcon = fold => fold.startsWith('~') ? 'flower' : /log/i.test(fold) ? 'terminal' : /output/i.test(fold) ? 'anchor' : 'folder';
 const placeName = fold => PATHLIKE.test(fold) && !fold.endsWith('/') ? fold + '/' : fold;
 
 // 한 칸의 점을 순서대로 놓고 같은 폴더끼리 처음 나온 자리에 묶는다
@@ -19,29 +19,29 @@ function groups(nodes) {
 
 // 화면 문구 기본값. 지도의 copy.ui가 같은 키로 덮어쓴다({이름}은 값으로 바뀐다)
 const TEXT = {
-  locale: 'ko-KR', link: '연결', expand: '{name} 칸 펼치기', collapse: '{name} 칸 접기', readOnly: '{name}(읽기만)',
-  nextStage: '다음 단계로', skipStages: '{n}단계 건너 이동', backStage: '앞 단계로 돌아감',
-  toBoard: 'Change View: 보드로 바꾸기', toUniverse: 'Change View: 유니버스 뷰로 바꾸기', fullEnter: '전체 화면', fullExit: '전체 화면 나가기',
-  callers: '← 이 항목으로', callees: '이 항목에서 →', noLinks: '연결된 항목 없음', evidence: '{name} · 연결 근거',
-  noSource: '이 항목에 연결된 소스가 없습니다.', viewSource: '소스 보기 · {where}', loadingSource: '소스 불러오는 중…',
-  sourceFailed: '소스를 불러오지 못했습니다. 항목을 다시 선택해 주십시오.',
-  op_read: '읽기', op_edit: '고치기', op_add: '추가', op_del: '삭제', op_cmd: '실행', op_skill: '스킬', op_fail: '실패',
-  outside: '지도 밖 · {path}', noAgents: '지금 움직이는 AI가 없습니다.', disconnected: '지도 서버와 연결이 끊겼습니다.', livePaused: '실시간 보기를 멈췄습니다.',
-  replayAbout: '재생 · 동시에 움직인 세션 {agents}개 · {day} {from}–{to} · 지도에 닿은 사건 {count}개',
-  replayNote: '실제 세션 기록에서 시각, 동작, 지도 파일만 뽑았습니다. 대화와 명령 원문은 담지 않았습니다.',
-  seekText: '사건 {n}개 / {total}개', play: '재생', pause: '멈춤', playAgain: '다시 재생', hold: '멈추기', resume: '다시 움직이기',
-  livePause: '실시간 보기 멈추기', liveResume: '실시간 보기 다시 켜기',
+  locale: 'en-US', link: 'link', expand: 'Expand {name}', collapse: 'Collapse {name}', readOnly: '{name} (read only)',
+  nextStage: 'to the next stage', skipStages: 'skips {n} stages', backStage: 'back to an earlier stage',
+  toBoard: 'Change View: switch to board', toUniverse: 'Change View: switch to universe view', fullEnter: 'Full screen', fullExit: 'Exit full screen',
+  callers: '← into this item', callees: 'from this item →', noLinks: 'No linked items', evidence: '{name} · evidence',
+  noSource: 'No source is linked to this item.', viewSource: 'View source · {where}', loadingSource: 'Loading source…',
+  sourceFailed: 'Could not load the source. Select the item again.',
+  op_read: 'read', op_edit: 'edit', op_add: 'add', op_del: 'delete', op_cmd: 'run', op_skill: 'skill', op_fail: 'failed',
+  outside: 'outside the map · {path}', noAgents: 'No AI is working right now.', disconnected: 'Lost the connection to the map server.', livePaused: 'Live view paused.',
+  replayAbout: 'Replay · {agents} sessions at once · {day} {from}–{to} · {count} events on the map',
+  replayNote: 'Only times, actions and map files were taken from real session logs. No conversation or command text is included.',
+  seekText: '{n} of {total} events', play: 'Play', pause: 'Pause', playAgain: 'Play again', hold: 'Pause', resume: 'Resume',
+  livePause: 'Pause live view', liveResume: 'Resume live view',
 };
 
 const relationNames = {
-  '코드 호출': '호출',
-  '코드 참조': '참조',
-  '지침 참조': '지침 참조',
-  '문서·안내': '문서 참조',
-  '파일 읽기': '읽기',
-  '파일 쓰기': '쓰기',
-  '결과 반환': '결과 반환',
-  '변경 전송': '변경 전송',
+  'Code call': 'calls',
+  'Code reference': 'reference',
+  'Guide reference': 'guide reference',
+  'Docs and guides': 'doc reference',
+  'File read': 'reads',
+  'File write': 'writes',
+  'Result return': 'returns',
+  'Change send': 'sends changes',
 };
 
 function setAvatar(img) {
@@ -62,7 +62,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = setAvatar;
 } else {
   setAvatar($('avatar'));
-  window.workMap.graph.then(renderBoard).catch(() => { $('columns').textContent = '지도를 불러오지 못했습니다. 미리보기 서버가 켜져 있는지 확인한 뒤 새로고침해 주십시오.'; });
+  window.workMap.graph.then(renderBoard).catch(() => { $('columns').textContent = 'Could not load the map. Check that the preview server is running, then reload.'; });
 }
 
 function renderBoard(graph) {
@@ -151,7 +151,7 @@ function renderBoard(graph) {
   const lines = [], paths = new Map();
   const edgeList = m.edges.map(e => { const [ab, kind] = e.split(':'); const [a, b] = ab.split('>'); return {a, b, kind}; })
     .filter(e => rows[e.a] && rows[e.b] && e.a !== e.b);
-  const isRef = e => /참조|안내|읽기/.test(graph.nodes.find(n => n.label === e.a + '>' + e.b)?.lane || '');
+  const isRef = e => /reference|guide|read/i.test(graph.nodes.find(n => n.label === e.a + '>' + e.b)?.lane || '');
   const colOf = id => rows[id].closest('.column');
   const arrowTo = (x, y, dir) => `M${x - dir * 2.65} ${y - 2.65}L${x} ${y}L${x - dir * 2.65} ${y + 2.65}`;
   // 선 하나 = 선, 화살촉, (칸을 건너면) 출발 점, 올리기 쉽게 넓힌 보이지 않는 판정 영역
@@ -177,7 +177,7 @@ function renderBoard(graph) {
     paths.set(e.a + '>' + e.b, g.firstChild);
   }
   // 선에 올리면 그 선만 진하게 하고, 옆 말풍선에 연결 종류 · 출발 → 도착 · 단계 이동을 한 줄로 보인다
-  const READ_ONLY = new Set(['참조', '지침 참조', '문서 참조']);
+  const READ_ONLY = new Set(['reference', 'guide reference', 'doc reference']);
   const kindOf = (a, b) => { const name = relation(a, b); return READ_ONLY.has(name) ? say('readOnly', {name}) : name; };
   const stageOf = id => [...document.querySelectorAll('#columns .column')].indexOf(colOf(id));
   const stageMove = (a, b) => {
@@ -664,7 +664,7 @@ function renderBoard(graph) {
     }
     // 머리의 상태 줄: 에이전트마다 한 줄로 지금 누가 무엇을 하는지
     function status(note) {
-      const time = at => new Date(at).toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+      const time = at => new Date(at).toLocaleTimeString(say('locale'), {hour: '2-digit', minute: '2-digit', second: '2-digit'});
       const items = [...state].map(([who, steps]) => {
         const m = steps.at(-1), li = make('li');
         const where = m.node != null ? nameOf(files[m.node].id) : m.outside ? say('outside', {path: m.outside}) : '';

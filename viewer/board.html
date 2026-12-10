@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 작업 지도</title>
+<title>AI work map</title>
 <link rel="stylesheet" href="board.css">
 <header>
 <div class="repo"><p><img id="avatar" data-owner="ds-package" alt="" width="18" height="18"><strong id="repo"></strong></p><span id="about"></span></div>
-<div class="tools"><ul id="agents" hidden aria-live="polite" aria-label="지금 움직이는 AI"></ul><button id="pause" type="button" hidden aria-pressed="false"><span>실시간 보기 멈추기</span><img src="icons/pause.svg" alt="" width="16" height="16"></button>
+<div class="tools"><ul id="agents" hidden aria-live="polite" aria-label="AI working now"></ul><button id="pause" type="button" hidden aria-pressed="false"><span>Pause live view</span><img src="icons/pause.svg" alt="" width="16" height="16"></button>
 <!-- 시안(Canon 2999:4563·4564)의 FileText 아이콘 단추 두 개. 시안에 용도 이름이 없어 아직 동작을 붙이지 않는다 -->
-<button class="icon doc" type="button" aria-disabled="true" aria-label="문서(용도 미정)" title="시안에서 용도를 정하는 중입니다"><img src="icons/file-text.svg" alt="" width="14" height="14"></button><button class="icon doc" type="button" aria-disabled="true" aria-label="문서(용도 미정)" title="시안에서 용도를 정하는 중입니다"><img src="icons/file-text-fill.svg" alt="" width="14" height="14"></button></div>
+<button class="icon doc" type="button" aria-disabled="true" aria-label="Document (not decided yet)" title="Its use is still being decided in the design"><img src="icons/file-text.svg" alt="" width="14" height="14"></button><button class="icon doc" type="button" aria-disabled="true" aria-label="Document (not decided yet)" title="Its use is still being decided in the design"><img src="icons/file-text-fill.svg" alt="" width="14" height="14"></button></div>
 </header>
-<section id="replay" hidden aria-label="AI 작업 재생"><button class="play" type="button" aria-pressed="false"></button><div class="speeds" role="group" aria-label="재생 속도"><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="4" aria-pressed="false">4x</button></div><input class="seek" type="range" min="0" step="0.1" value="0" aria-label="재생 위치"><p class="about"></p></section>
-<main id="columns" aria-label="단계별 작업 흐름"></main>
-<section id="universe" hidden aria-label="유니버스 뷰"><canvas role="img" aria-label="파일을 점, 호출과 참조를 선으로 띄운 그래프. 같은 내용을 보드 보기에서 목록으로 볼 수 있습니다"></canvas><button class="fit" type="button">화면에 맞추기</button>
-<aside class="panel" aria-label="유니버스 뷰 찾기와 무리 목록"><button class="grip" type="button" aria-expanded="false">찾기 · 무리 목록</button><input type="search" placeholder="파일 찾기" aria-label="파일 찾기"><section class="info" aria-live="polite"></section><label class="together" hidden><input type="checkbox"> <span>지도 함께 보기</span></label><section class="groups"><h3>무리</h3><label class="allrow"><input class="all" type="checkbox"> 모두</label><ul></ul></section><p class="stats"></p></aside></section>
+<section id="replay" hidden aria-label="AI work replay"><button class="play" type="button" aria-pressed="false"></button><div class="speeds" role="group" aria-label="Replay speed"><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="4" aria-pressed="false">4x</button></div><input class="seek" type="range" min="0" step="0.1" value="0" aria-label="Replay position"><p class="about"></p></section>
+<main id="columns" aria-label="Work flow by stage"></main>
+<section id="universe" hidden aria-label="Universe view"><canvas role="img" aria-label="A graph of files as dots and calls and references as lines. The board view shows the same content as a list"></canvas><button class="fit" type="button">Fit to screen</button>
+<aside class="panel" aria-label="Universe view search and group list"><button class="grip" type="button" aria-expanded="false">Search · groups</button><input type="search" placeholder="Find a file" aria-label="Find a file"><section class="info" aria-live="polite"></section><label class="together" hidden><input type="checkbox"> <span>Show maps together</span></label><section class="groups"><h3>Groups</h3><label class="allrow"><input class="all" type="checkbox"> All</label><ul></ul></section><p class="stats"></p></aside></section>
 <!-- 아래 가운데 떠 있는 도구 막대(Canon 2999:4769): 보기 바꾸기, 멈춤, 전체 화면 -->
-<nav id="dock" aria-label="보기 도구"><button id="view" type="button"><span>Change View</span><img src="icons/atom.svg" alt="" width="16" height="16"></button><button id="hold" class="icon" type="button" aria-label="멈추기"><img src="icons/pause-fill.svg" alt="" width="16" height="16"></button><button id="full" class="icon" type="button" aria-pressed="false" aria-label="전체 화면"><img src="icons/arrows-out.svg" alt="" width="16" height="16"></button></nav>
+<nav id="dock" aria-label="View tools"><button id="view" type="button"><span>Change View</span><img src="icons/atom.svg" alt="" width="16" height="16"></button><button id="hold" class="icon" type="button" aria-label="Pause"><img src="icons/pause-fill.svg" alt="" width="16" height="16"></button><button id="full" class="icon" type="button" aria-pressed="false" aria-label="Full screen"><img src="icons/arrows-out.svg" alt="" width="16" height="16"></button></nav>
 <section id="proof" hidden aria-live="polite"><strong></strong><div class="sides"></div><a target="_blank" rel="noopener"></a><pre></pre></section>
 <div id="tip" role="tooltip" hidden></div>
 <div hidden><button id="live" aria-pressed="false"></button><span id="status"></span><div id="rows"></div></div>

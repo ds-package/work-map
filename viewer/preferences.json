@@ -1,24 +1,24 @@
 {
-  "commit": "871f7fc9831034b58a8e0bdf036f47d077712bf5",
-  "question": "화면에서 바꾼 테마는 어디에 저장될까요?",
+  "commit": "0000000000000000000000000000000000000000",
+  "question": "Where is the theme you change on screen saved?",
   "steps": [
     {
-      "lane": "화면",
-      "label": "테마 선택",
+      "lane": "Screen",
+      "label": "Pick a theme",
       "file": "examples/preferences/screen.js",
       "line": 5,
-      "next": "선택한 값 전달"
+      "next": "Pass the picked value"
     },
     {
-      "lane": "상태",
-      "label": "테마 저장 요청",
+      "lane": "State",
+      "label": "Ask to save the theme",
       "file": "examples/preferences/state.js",
       "line": 3,
-      "next": "저장 함수 호출"
+      "next": "Call the save function"
     },
     {
-      "lane": "저장소",
-      "label": "브라우저에 저장",
+      "lane": "Storage",
+      "label": "Save in the browser",
       "file": "examples/preferences/storage.js",
       "line": 6,
       "next": ""
@@ -26,18 +26,18 @@
   ],
   "demo": true,
   "restore": {
-    "question": "설정을 다시 열면 어떤 값을 읽을까요?",
+    "question": "Which value is read when you reopen the settings?",
     "steps": [
       {
-        "lane": "화면",
-        "label": "저장한 테마 요청",
+        "lane": "Screen",
+        "label": "Ask for the saved theme",
         "file": "examples/preferences/screen.js",
         "line": 2,
-        "next": "테마 조회 함수 호출"
+        "next": "Call the theme lookup function"
       },
       {
-        "lane": "저장소",
-        "label": "같은 키에서 읽기",
+        "lane": "Storage",
+        "label": "Read from the same key",
         "file": "examples/preferences/storage.js",
         "line": 2
       }
