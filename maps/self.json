@@ -1,5 +1,5 @@
 {
-  "commit": "0000000000000000000000000000000000000000",
+  "commit": "7b4322b6d02aa15a3ca2441c723096325522eada",
   "question": "How does work-map turn a question into a map with line evidence?",
   "view": "a6",
   "map": {
@@ -165,127 +165,127 @@
       "label": "qs",
       "lane": "Question",
       "file": "viewer/map.py",
-      "find": "question = spec.get(\"question\")"
+      "line": 115
     },
     {
       "label": "sp",
       "lane": "Map file",
       "file": "viewer/map.py",
-      "find": "def structure(repo, spec, sources=None):"
+      "line": 104
     },
     {
       "label": "pn",
       "lane": "Commit pin",
       "file": "viewer/map.py",
-      "find": "def pinned(repo, commit, hint):"
+      "line": 94
     },
     {
       "label": "rd",
       "lane": "Evidence line",
       "file": "viewer/map.py",
-      "find": "def read_step(repo, commit, step, number, has_next):"
+      "line": 47
     },
     {
       "label": "pv",
       "lane": "Privacy check",
       "file": "viewer/map.py",
-      "find": "raise invalid(\"Pick a short evidence line that is safe to publish\")"
+      "line": 89
     },
     {
       "label": "sv",
       "lane": "Local server",
       "file": "viewer/map.py",
-      "find": "def serve(repo, spec, port, sources=None, static=False, check=None):"
+      "line": 501
     },
     {
       "label": "lv",
       "lane": "Live activity",
       "file": "viewer/map.py",
-      "find": "class Activity:"
+      "line": 367
     },
     {
       "label": "bd",
       "lane": "Board",
       "file": "viewer/board.js",
-      "find": "function groups(nodes) {"
+      "line": 11
     },
     {
       "label": "uv",
       "lane": "Universe view",
       "file": "viewer/universe.js",
-      "find": "window.workMapUniverse = function"
+      "line": 5
     },
     {
       "label": "ev",
       "lane": "Evidence card",
       "file": "viewer/map.py",
-      "find": "assets[f\"{path}evidence/{i}\"]"
+      "line": 546
     },
     {
       "label": "ak",
       "lane": "Text answer",
       "file": "viewer/map.py",
-      "find": "def ask(graph, lines, query, full=False):"
+      "line": 624
     },
     {
       "label": "qs>sp",
       "lane": "file read",
       "file": "viewer/map.py",
-      "find": "question = spec.get(\"question\")"
+      "line": 115
     },
     {
       "label": "sp>pn",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "pinned(repo, commit, \"commit\")"
+      "line": 109
     },
     {
       "label": "pn>rd",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "node, excerpt = read_step("
+      "line": 142
     },
     {
       "label": "rd>pv",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "raise invalid(\"Pick a short evidence line that is safe to publish\")"
+      "line": 89
     },
     {
       "label": "rd>sv",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "graph, evidence = structure(repo, spec, sources)"
+      "line": 503
     },
     {
       "label": "sv>lv",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "else Activity(repo,"
+      "line": 521
     },
     {
       "label": "sv>bd",
       "lane": "file read",
       "file": "viewer/map.py",
-      "find": "(HERE / \"board.html\").read_text()"
+      "line": 530
     },
     {
       "label": "bd>uv",
       "lane": "function call",
       "file": "viewer/board.js",
-      "find": "window.workMapUniverse(graph, {"
+      "line": 457
     },
     {
       "label": "bd>ev",
       "lane": "file read",
       "file": "viewer/board.js",
-      "find": "fetch('evidence/' + index)"
+      "line": 545
     },
     {
       "label": "rd>ak",
       "lane": "function call",
       "file": "viewer/map.py",
-      "find": "ask(graph, lines, args.ask, args.full)"
+      "line": 713
     }
   ]
 }
