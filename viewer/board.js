@@ -558,8 +558,25 @@ function renderBoard(graph) {
       light(pinned);
       uni?.select(pinned);
       if (pinned) proof(pinned); else $('proof').hidden = true;
+      uncover();
     });
   }
+  // 근거 카드가 덮는 높이만큼 칸 아래에 자리를 두어 가려진 줄까지 올려 볼 수 있게 하고, 고른 줄이 가려지면 카드 위로 올린다
+  // 카드 자리는 떠오르는 움직임 중에도 흔들리지 않는 offset 값으로 잰다
+  const board = $('columns'), card = $('proof');
+  const uncover = () => {
+    if (!board.isConnected || board.hidden) return;
+    board.style.setProperty('--proof-room', card.hidden ? '0px' : board.getBoundingClientRect().bottom - card.offsetTop + 8 + 'px');
+    if (!pinned || card.hidden) return;
+    const row = rows[pinned].getBoundingClientRect();
+    if (row.right <= card.offsetLeft || row.left >= card.offsetLeft + card.offsetWidth || row.bottom <= card.offsetTop) return;
+    const head = rows[pinned].closest('.column').querySelector('.head').getBoundingClientRect();
+    board.scrollTop += Math.min(row.bottom - card.offsetTop + 8, Math.max(0, row.top - head.bottom));
+  };
+  // 카드 크기가 바뀔 때와, 유니버스에서 보드로 돌아오거나 창 크기가 바뀔 때 다시 잰다
+  const resized = new ResizeObserver(uncover);
+  resized.observe(card);
+  resized.observe(board);
   // 정적 묶음은 탭마다 보드를 새로 그리므로 문서 리스너는 한 번만 달고, 지금 보드의 처리기만 부른다
   window.workMapEscape = () => { if (pinned) rows[pinned].click(); else if (document.documentElement.classList.contains('full')) $('full')?.click(); };
   if (!window.workMapKeys) {

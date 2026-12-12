@@ -5,6 +5,58 @@ description: Map a repository workflow from input to output using evidence from 
 
 # Work Map
 
+## Start with this example
+
+Run it in an empty folder.
+It downloads work-map, maps how the bundled settings demo saves a theme, checks the map and opens the board.
+
+```sh
+git clone https://github.com/ds-package/work-map.git
+MAP="$PWD/work-map/viewer/map.py"
+REPO="$PWD/work-map"
+JSON="$PWD/my-map.json"
+
+cat > "$JSON" <<EOF
+{
+  "commit": "$(git -C "$REPO" rev-parse HEAD)",
+  "question": "Where does a chosen theme get saved?",
+  "view": "a6",
+  "map": {
+    "title": "Saving a theme",
+    "intro": "The settings screen passes the chosen theme to one function, which shows it and stores it in the browser.",
+    "columns": [
+      ["input", "Choice", "The reader picks a theme"],
+      ["stage", "Apply", "Show the theme and ask to save it"],
+      ["output", "Saved theme", "The value kept in the browser"]
+    ],
+    "nodes": [
+      ["ui", 0, 0, 0, "screen.js", "Listens for a theme change", "examples/preferences"],
+      ["st", 0, 1, 0, "state.js", "Applies the theme and saves it", "examples/preferences"],
+      ["db", 0, 2, 0, "storage.js", "Writes to localStorage", "examples/preferences"]
+    ],
+    "edges": ["ui>st:main", "st>db:main"]
+  },
+  "steps": [
+    {"label": "ui", "lane": "Theme change", "file": "examples/preferences/screen.js", "line": 4},
+    {"label": "ui>st", "lane": "Function call", "file": "examples/preferences/screen.js", "line": 5},
+    {"label": "st>db", "lane": "Function call", "file": "examples/preferences/state.js", "line": 3},
+    {"label": "db", "lane": "Browser storage", "file": "examples/preferences/storage.js", "line": 6}
+  ]
+}
+EOF
+
+python3 "$MAP" "$REPO" "$JSON" --ask
+python3 "$MAP" "$REPO" "$JSON" --check-lines
+python3 "$MAP" "$REPO" "$JSON" --static
+```
+
+`REPO` is the Git repository to map and `JSON` is the new map, saved outside that repository.
+The last three commands check the evidence, check the layout (needs Node.js and Chrome) and serve the board.
+Open the printed address, and stop the server with Ctrl-C.
+
+To map your own project, set `REPO` to its absolute path and replace the JSON with what you find below.
+The later sections use the same `MAP`, `REPO` and `JSON`; set them again in each new shell.
+
 ## Investigate
 
 1. Identify the repository and the question from the request.
@@ -21,11 +73,9 @@ For an external service, cite the local call on the external node and mark the s
 
 ## Build the board
 
-Use `maps/self.json` as the board template.
-Run the commands below from the public repository root.
-For another project, replace the first positional argument with its Git root and the second with its map JSON path.
+Start from the example's JSON. `maps/self.json` in the work-map repository shows a larger board.
 
-- Pin `commit` to the full 40-character hash of the revision you read.
+- Pin `commit` to the full 40-character hash of the revision you read (`git rev-parse HEAD`).
 - Put the reader's question in `question` (up to 180 characters).
 - Set `view` to `a6`.
 - Name the selected flow in `map.title` (up to 64 characters).
@@ -36,12 +86,14 @@ For another project, replace the first positional argument with its Git root and
 - Give each node a unique alphabetic ID of one to eight characters.
 - Use zero-based column numbers and an order from 0 to 9 within each column.
 - Keep filenames exact and descriptions within 64 characters.
-- Connect existing IDs in `map.edges` with `a>b` or `a>b:main` for the primary flow.
+- Connect existing IDs in `map.edges` with `a>b` or `a>b:main` for the primary flow. Every main edge needs its own evidence entry.
 - Record 1 to 64 evidence entries in `steps` using `label`, `lane`, `file` and `line`.
 - Use a node ID for evidence about a file's role or an edge label for evidence about a relationship.
 - Describe the observed operation in `lane`, such as a file read or a function call.
 - Cite a tracked UTF-8 source or document at a repository-relative path and a one-based line number.
 - Inspect each cited line for credentials, personal paths and private text before including it.
+- Keep each cited line within 500 characters and free of home paths (`~/`, `~name/`); public URLs may contain `~name`.
+- For an alias import such as `from "~/lib"`, which is refused as a home path, cite the line that calls the imported function.
 - For evidence in another repository, declare its pinned revision in `sources` and supply its local path through `--source`.
 
 Explicit node evidence determines where file queries and live activity appear.
@@ -49,47 +101,32 @@ A file without node evidence belongs to the starting node of its first cited edg
 
 ## Check before sharing
 
-1. Query the board summary.
-
-   ```sh
-   python3 viewer/map.py . maps/self.json --ask
-   ```
-
+1. Query the board summary with `python3 "$MAP" "$REPO" "$JSON" --ask`.
 2. Require exit status 0 and a first line beginning with `map:`.
-3. Compare the input count, named stages and output count on the `flow:` line with the traced path.
-4. Append a mapped file path after `--ask` to check its placement.
-5. Verify that `at:` and the evidence lines identify the intended node and source.
-6. Run the layout check with Node.js and Chrome available (`CHROME_BIN` can specify the browser path).
-
-   ```sh
-   python3 viewer/map.py . maps/self.json --check-lines
-   ```
-
-7. Require zero overlaps, text intersections and crowded parallel segments, with at most one crossing per edge on average.
-8. If the check fails, inspect the affected edges with `--full` or save the measured layout with `--shot`.
-9. Adjust the columns or folder groups until the layout passes.
-10. Compare the main connections and reported directory paths against the pinned source.
+3. If an `error:` line lists main edges, cite the line that makes each connection under the edge label, or drop `:main` when no line shows it. Only the summary `--ask` without a file path fails this way; a file query still exits 0.
+4. Resolve every ID on a `missing` line by adding evidence for that secondary edge or node to `steps`.
+5. Compare the input count, named stages and output count on the `flow:` line with the traced path.
+6. Append a mapped file path after `--ask` to check its placement.
+7. Verify that `at:` and the evidence lines identify the intended node and source.
+8. Run `python3 "$MAP" "$REPO" "$JSON" --check-lines` with Node.js and Chrome available (`CHROME_BIN` can specify the browser path).
+9. Require zero overlaps, text intersections and crowded parallel segments, with at most one crossing per edge on average.
+10. If the check fails, inspect the affected edges with `--full` or save the measured layout with `--shot`.
+11. Adjust the columns or folder groups until the layout passes.
+12. Compare the main connections and reported directory paths against the pinned source.
 
 The route in `viewer/preferences.json` traces how the application in `examples/preferences` saves a theme choice.
 It has steps but no board columns.
-The following diagnostic prints an `error:` line about the missing `map` and exits with status 0.
-
-```sh
-python3 viewer/map.py . viewer/preferences.json --ask
-```
+With `--ask` it prints an `error:` line about the missing `map` and exits with status 0.
 
 ## Open the board
 
-Start the server in a terminal that stays open after the task.
-
-```sh
-python3 viewer/map.py . maps/self.json --static
-```
+Start the server with `python3 "$MAP" "$REPO" "$JSON" --static` in a terminal that stays open after the task.
 
 Use static mode for company or third-party repositories.
 For a live activity request in your own workspace, omit `--static` to enable local session and Git activity.
 Confirm that the printed loopback URL returns HTTP 200 before sharing it.
 Select a file to inspect its evidence card and the cited line at the pinned revision.
+In the universe view, focus the graph, move between dots with the arrow keys and press Enter to open the evidence card.
 Stop the server with Ctrl-C when finished.
 
 Live activity associates recent file actions with mapped nodes or their folder groups.

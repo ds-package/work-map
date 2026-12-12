@@ -81,14 +81,16 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   let k = 1, kFit = 1, tx = 0, ty = 0, width = 0, height = 0, autoFit = true;
   const dpr = () => window.devicePixelRatio || 1;
   const shown = n => n.group.on;
+  // 넓은 화면은 오른쪽 패널, 폰은 아래 시트가 가린 자리를 뺀다
+  function area() {
+    const wide = width > 740;
+    return {w: width - (wide && !panel.hidden ? panel.offsetWidth : 0), h: height - (wide || panel.hidden ? 0 : panel.offsetHeight)};
+  }
   function fit() {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of sim.nodes) if (shown(n)) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
     if (!isFinite(x0)) return;
-    // 넓은 화면에서는 오른쪽 패널을 뺀 자리에 맞춘다
-    // 폰은 아래 시트가 가린 높이를 뺀다
-    const pad = 32, wide = width > 740, side = wide && !panel.hidden ? panel.offsetWidth : 0, w = width - side;
-    const h = height - (wide || panel.hidden ? 0 : panel.offsetHeight);
+    const pad = 32, {w, h} = area();
     k = kFit = Math.min((w - pad * 2) / Math.max(1, x1 - x0), (h - pad * 2) / Math.max(1, y1 - y0), 3);
     tx = w / 2 - k * (x0 + x1) / 2;
     ty = h / 2 - k * (y0 + y1) / 2;
@@ -232,7 +234,7 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
     if (!pointers.has(event.pointerId)) {
       const found = hit(p), key = found ? keyOf(found) : null;
       canvas.style.cursor = found ? 'pointer' : 'grab';
-      if (key !== hover) { hover = key; request(); }
+      if (key !== hover) { hover = key; info(); request(); }
       return;
     }
     pointers.set(event.pointerId, p);
@@ -271,8 +273,35 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('pointerleave', () => { if (hover) { hover = null; request(); } });
+  canvas.addEventListener('pointerleave', () => { if (hover) { hover = null; info(); request(); } });
   canvas.addEventListener('wheel', event => { event.preventDefault(); autoFit = false; zoomAt(local(event), Math.exp(-event.deltaY * 0.0015)); }, {passive: false});
+
+  // 키보드: 화살표로 점을 무리 순서대로 옮기고 Enter로 고른다. +와 -는 확대와 축소. 포인터로 올린 점과 같은 hover를 쓴다
+  canvas.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const move = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key], zoom = {'+': 1.25, '=': 1.25, '-': 0.8}[event.key];
+    const now = sim.byKey[hover || selected];
+    if (move) {
+      const order = sim.groups.filter(g => g.on).flatMap(g => sim.nodes.filter(n => n.group === g));
+      if (!order.length) return;
+      const at = order.indexOf(now), n = order[at < 0 ? (move > 0 ? 0 : order.length - 1) : (at + move + order.length) % order.length];
+      hover = keyOf(n);
+      const p = screen(n), {w, h} = area();
+      if (p.x < 24 || p.x > w - 24 || p.y < 24 || p.y > h - 24) { autoFit = false; tx += w / 2 - p.x; ty += h / 2 - p.y; }
+      info(n);
+      request();
+    } else if (zoom) {
+      const {w, h} = area();
+      autoFit = false;
+      zoomAt(now ? screen(now) : {x: w / 2, y: h / 2}, zoom);
+    } else if ((event.key === 'Enter' || event.key === ' ') && now && shown(now)) choose(now);
+    // 파일 점은 보드의 Escape 처리기가 푼다. 폴더 점과 다른 지도의 점만 여기서 푼다
+    else if (event.key === 'Escape' && selected && !ownFile(selected)) { choose(null); event.stopPropagation(); }
+    else return;
+    event.preventDefault();
+  });
+  canvas.addEventListener('focus', () => info());
+  canvas.addEventListener('blur', () => { hover = null; info(); request(); });
 
   // 점 고르기: 지금 지도의 파일이면 보드의 근거 카드를 열고 닫는다(보드가 select로 선택을 되돌려 준다).
   // 폴더 점과 다른 지도의 점은 패널 정보만 바꾼다
@@ -288,9 +317,16 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   // 패널
   const infoBox = panel.querySelector('.info'), list = panel.querySelector('.groups ul'), all = panel.querySelector('.groups .all');
   const make = (tag, className, text) => Object.assign(document.createElement(tag), className ? {className} : {}, text != null ? {textContent: text} : {});
-  function info() {
-    const n = selected && sim.byKey[selected];
-    if (!n) { infoBox.replaceChildren(make('p', 'empty', 'Select a dot to see it here')); return; }
+  let drawn;
+  function info(n = selected && sim.byKey[selected]) {
+    const keys = !n && canvas.matches(':focus-visible');
+    // 같은 내용이면 다시 만들지 않는다. 캔버스가 포커스를 잃을 때 패널 단추를 바꿔치우면 누르던 클릭이 사라진다
+    if (drawn && drawn.n === n && drawn.keys === keys) return;
+    drawn = {n, keys};
+    if (!n) {
+      infoBox.replaceChildren(make('p', 'empty', keys ? 'Arrow keys move between dots, Enter opens one, + and - zoom' : 'Select a dot to see it here'));
+      return;
+    }
     const links = sim.links.filter(l => !l.hub && (l.a === n || l.b === n)).length;
     const rows = [make('strong', null, n.path || n.label),
       make('p', null, n.hub ? `${n.map} · folder · ${n.group.count} files` : `${n.map} · ${n.column} · ${n.group.name}`)];
@@ -326,7 +362,7 @@ window.workMapUniverse = function (graph, {open, galaxies = null, jump = null}) 
   // 끈 무리의 점을 고르고 있었으면 고름을 푼다
   function dropHidden() {
     const n = selected && sim.byKey[selected];
-    if (n && !shown(n)) { selected = null; info(null); }
+    if (n && !shown(n)) { selected = null; info(); }
   }
   all.onchange = () => { sim.groups.forEach(g => { g.on = all.checked; }); dropHidden(); groupsList(); request(); };
   const search = panel.querySelector('input[type=search]');

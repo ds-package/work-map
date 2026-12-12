@@ -18,7 +18,7 @@ Open it in your browser, click any point, and you read the exact line the map is
 You need Python 3.9 or later and Git. No packages to install.
 
 ```sh
-git clone <this repo> work-map && cd work-map
+git clone https://github.com/ds-package/work-map.git && cd work-map
 python3 viewer/map.py . maps/self.json
 ```
 
@@ -63,7 +63,7 @@ Useful options:
 | Option | What it does |
 | --- | --- |
 | `--static` | Opens without the live view. Reads no session logs. |
-| `--ask` | Prints the map as text instead of opening a browser. Add a file path to see where that file sits. |
+| `--ask` | Prints the map as text instead of opening a browser. Add a file path to see where that file sits. Exits 1 if a main edge has no evidence. |
 | `--check-lines` | Counts overlapping and crossing lines in headless Chrome. Exits 1 if the board is hard to read. |
 | `--source name=path` | Reads evidence from a second repository, for example `docs=../docs`. |
 

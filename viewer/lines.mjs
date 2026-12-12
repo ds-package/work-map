@@ -71,6 +71,11 @@ try {
     const {data} = await call('Page.captureScreenshot', {format: 'png'});
     (await import('node:fs')).writeFileSync(shot, Buffer.from(data, 'base64'));
   }
+  // 시험용: 파일에 적은 식을 잰 화면에서 돌려 값을 찍는다(test_map.py가 쓴다)
+  if (rest.includes('--eval')) {
+    const {result: {value}, exceptionDetails} = await call('Runtime.evaluate', {returnByValue: true, awaitPromise: true, expression: readFileSync(rest[rest.indexOf('--eval') + 1], 'utf8')});
+    console.log('eval: ' + JSON.stringify(exceptionDetails ? exceptionDetails.exception?.description : value));
+  }
   socket.close();
   if (!result) { console.log('error: no board lines found\nhelp: check that the url is a view a6 board map'); done(2); }
   else {

@@ -7,8 +7,10 @@ import json
 import shutil
 import subprocess
 import sys
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from threading import Barrier
+import socket
+from threading import Barrier, Thread
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,7 +19,15 @@ import map as viewer
 
 # 개인 지도(skills.json, journey.json)는 공개판에 없다. 없으면 그 지도를 읽는 테스트를 건너뛴다
 personal = lambda name: unittest.skipUnless((viewer.HERE / name).exists(), f"{name} is personal")
+chrome = unittest.skipUnless(shutil.which("node") and Path(os.environ.get(
+    "CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")).exists(), "node·Chrome 없음")
 from test_transcripts import claude, codex, row
+
+
+def commit_all(repo):
+    viewer.git(repo, "add", ".")
+    viewer.git(repo, "-c", "user.name=test", "-c", "user.email=test@localhost", "-c", "commit.gpgsign=false", "commit", "-qm", "init")
+    return viewer.git(repo, "rev-parse", "HEAD").decode().strip()
 
 
 class WorkMapTest(unittest.TestCase):
@@ -32,7 +42,7 @@ class WorkMapTest(unittest.TestCase):
         self.assertIn("1 inputs → 3 pipeline stages", viewer.ask(graph, lines, ""))
         self.assertIn("→ 2 outputs", viewer.ask(graph, lines, ""))
 
-        with patch.object(viewer, "ThreadingHTTPServer"), \
+        with patch.object(viewer, "BoardServer"), \
                 patch.object(viewer, "Activity") as activity, patch("builtins.print"):
             viewer.serve(repo, dict(spec, demo=True), 0)
             activity.assert_not_called()
@@ -108,23 +118,151 @@ class WorkMapTest(unittest.TestCase):
         graph = dict(commit=spec["commit"], question="q", nodes=[dict(file="a.js", line=1, label="pf")],
                      map=dict(title="t", intro="i", columns=[], nodes=[], edges=[], scenes=[]))
         with patch.object(viewer, "structure", return_value=(graph, ["x"])), patch.object(viewer, "git", return_value=b"0" * 40), \
-                patch.object(viewer, "ThreadingHTTPServer"), patch.object(viewer, "Activity") as activity, patch("builtins.print"):
+                patch.object(viewer, "BoardServer"), patch.object(viewer, "Activity") as activity, patch("builtins.print"):
             viewer.serve(Path("."), dict(spec, view="a6"), 0, static=True)
             activity.assert_not_called()
         self.assertTrue(graph["static"])
 
-    @unittest.skipUnless(shutil.which("node") and Path(os.environ.get(
-        "CHROME_BIN", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")).exists(), "node·Chrome 없음")
+    @chrome
+    def test_card_leaves_rows_reachable_and_universe_works_by_keyboard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            viewer.git(repo, "init", "-q")
+            (repo / "a.js").write_text("go()\n")
+            ids = "bcdefgh"
+            spec = dict(commit=commit_all(repo), question="q", view="a6",
+                        steps=[dict(label="a", lane="파일 근거", file="a.js", line=1)],
+                        map=dict(title="t", intro="i", edges=["a>b"], columns=[["input", "입력", "들어옴"], ["output", "결과", "남음"]],
+                                 nodes=[["a", 0, 0, 0, "a.js", "입력", "src/"]]
+                                 + [[i, k, 1, 0, i + ".js", "결과", "out/"] for k, i in enumerate(ids)]))
+            (repo / "map.json").write_text(json.dumps(spec))
+            (repo / "probe.js").write_text("""(async () => {
+  const $ = id => document.getElementById(id), wait = () => new Promise(r => setTimeout(r, 400));
+  const rows = [...document.querySelectorAll('#columns .file')], last = rows.at(-1);
+  last.click(); await wait();
+  const clear = last.getBoundingClientRect().bottom <= $('proof').offsetTop;
+  // 카드 크기가 같은 다른 줄에서 옮겨 와도 올라온다
+  last.click(); rows.at(-2).click(); await wait(); document.querySelector('#columns').scrollTop = 0; last.click(); await wait();
+  const moved = last.getBoundingClientRect().bottom <= $('proof').offsetTop;
+  last.click(); $('view').click(); await wait();
+  const canvas = document.querySelector('#universe canvas'), seen = new Set();
+  canvas.focus();
+  const key = key => canvas.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+  for (let i = 0; i < 10; i++) { key('ArrowRight'); seen.add(document.querySelector('#universe .info strong').textContent); }
+  for (let i = 0; i < 2; i++) key('ArrowRight');  // src/, a.js
+  key('Enter'); const opened = !$('proof').hidden && $('proof').querySelector('strong').textContent;
+  key('Escape');
+  return {clear, moved, focused: document.activeElement === canvas, seen: seen.size, opened, closed: $('proof').hidden};
+})()""")
+            server = subprocess.Popen([sys.executable, viewer.HERE / "map.py", repo, repo / "map.json", "--static"],
+                                      stdout=subprocess.PIPE, text=True)
+            try:
+                result = subprocess.run(["node", viewer.HERE / "lines.mjs", server.stdout.readline().strip(), "--width", "1000",
+                                         "--height", "620", "--eval", repo / "probe.js"], capture_output=True, text=True, timeout=60)
+            finally:
+                server.kill()
+                server.communicate()
+            line = next((x for x in result.stdout.splitlines() if x.startswith("eval: ")), result.stdout + result.stderr)
+            # 점은 파일 8개와 폴더 2개다
+            self.assertEqual(json.loads(line.removeprefix("eval: ")),
+                             dict(clear=True, moved=True, focused=True, seen=10, opened="a.js · evidence", closed=True))
+
+    def test_server_keeps_a_burst_of_connections(self):
+        # Chrome은 연결을 한꺼번에 연다. 받기 전에 쌓인 연결이 끊기면 빈 보드가 된다
+        class Ok(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        with viewer.BoardServer(("127.0.0.1", 0), Ok) as server:
+            clients = [socket.create_connection(server.server_address, timeout=5) for _ in range(32)]
+            for client in clients:
+                client.sendall(b"GET / HTTP/1.0\r\n\r\n")
+            Thread(target=server.serve_forever, daemon=True).start()
+            replies = [client.recv(12) for client in clients]
+            for client in clients:
+                client.close()
+            server.shutdown()
+        self.assertEqual(replies, [b"HTTP/1.0 200"] * 32)
+
+    def test_evidence_line_refuses_home_paths_in_every_file_type(self):
+        cases = {'open("~/notes/a.md")': False, "cat ~/.zshrc": False, "ls ~someone/x": False, "open('~Alice/review.txt')": False,
+                 "경로는~/notes": False, "cd /home/someone/x": False, "a = b~/c": True,
+                 # import 별칭도 예외가 없다
+                 'import {a} from "~/lib/a"': False, '} from "~/lib"': False, "const a = require('~/lib/a')": False,
+                 # 공개 URL의 ~이름은 홈 경로가 아니다
+                 'open("https://example.com/~alice/docs")': True, "https://example.com/~alice/docs ~/notes": False,
+                 "https://example.com/a?file=~/notes": False,
+                 "a" * 500: True, "a" * 501: False}
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            viewer.git(repo, "init", "-q")
+            for name in ("a.ts", "a.md"):
+                (repo / name).write_text("\n".join(cases) + "\n")
+            commit = commit_all(repo)
+            for name in ("a.ts", "a.md"):
+                for number, (line, allowed) in enumerate(cases.items(), 1):
+                    with self.subTest(file=name, line=line):
+                        step = dict(label="a", lane="파일 근거", file=name, line=number)
+                        if allowed:
+                            self.assertEqual(viewer.read_step(repo, commit, step, 1, False)[1], line)
+                        else:
+                            with self.assertRaises(viewer.MapInputError):
+                                viewer.read_step(repo, commit, step, 1, False)
+
+    def test_map_errors_name_the_entry_and_ask_lists_missing_evidence(self):
+        data = dict(title="t", intro="i", edges=["a>b", "b>c"], columns=[["input", "x", "x"], ["output", "y", "y"]],
+                    nodes=[[i, k, int(k > 0), 0, i, "d", "f/"] for k, i in enumerate("abcd")])
+        steps = [dict(label="a>b", file="a.js", line=1)]
+        for broken, number in ((dict(nodes=data["nodes"][:2] + [["c", 0, 1, 0, "c", "d" * 65, "f/"]]), "nodes #3"),
+                               (dict(nodes=data["nodes"][:1] * 2), "nodes #2"), (dict(edges=["a>b", "a>z"]), "edges #2")):
+            with self.assertRaisesRegex(viewer.MapInputError, number):
+                viewer.read_map(dict(data, **broken), steps)
+        with self.assertRaisesRegex(viewer.MapInputError, "steps #1"):
+            viewer.read_map(data, [dict(label="z")])
+        graph = dict(map=viewer.read_map(data, steps), nodes=steps)
+        self.assertIn("missing[3]: b>c c d", viewer.ask(graph, ["go()"], ""))
+        steps += [dict(label=x, file="a.js", line=1) for x in ("b>c", "d")]
+        self.assertNotIn("missing", viewer.ask(graph, ["go()"] * 3, ""))
+
+    def test_ask_fails_on_main_edges_without_evidence_but_the_map_still_opens(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo, route = Path(directory) / "repo", Path(directory) / "map.json"
+            repo.mkdir()
+            viewer.git(repo, "init", "-q")
+            (repo / "a.js").write_text("go()\n")
+            spec = dict(commit=commit_all(repo), question="q", view="a6",
+                        map=dict(title="t", intro="i", edges=["a>b:main", "b>c:main", "a>c"],
+                                 columns=[["input", "x", "x"], ["output", "y", "y"]],
+                                 nodes=[[i, k, int(k > 0), 0, i, "d", "f/"] for k, i in enumerate("abc")]))
+
+            def ask(*labels, query=()):
+                spec["steps"] = [dict(label=x, lane="l", file="a.js", line=1) for x in labels]
+                route.write_text(json.dumps(spec))
+                return subprocess.run([sys.executable, viewer.__file__, repo, route, "--ask", *query], capture_output=True, text=True)
+
+            broken = ask("a>b", "c")
+            self.assertEqual(broken.returncode, 1, broken.stdout + broken.stderr)
+            self.assertRegex(broken.stdout, r"(?m)^error: .*\bb>c\b")
+            self.assertNotRegex(broken.stdout, r"(?m)^error: .*a>[bc]")
+            self.assertIn("missing[1]: a>c", broken.stdout)  # 보조 선은 missing 줄로만 알린다
+            self.assertEqual(ask("a>b", "c", query=["a.js"]).returncode, 0)
+            self.assertIn("map", viewer.structure(repo, spec)[0])  # 보드를 여는 길은 막지 않는다
+            fixed = ask("a>b", "b>c")
+            self.assertEqual((fixed.returncode, "error:" in fixed.stdout), (0, False))
+            self.assertIn("missing[1]: a>c", fixed.stdout)
+
+    @chrome
     def test_check_lines_counts_rendered_lines(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             viewer.git(repo, "init", "-q")
             for name in ("in.js", "run.js", "out.js"):
                 (repo / name).write_text("go()\n")
-            viewer.git(repo, "add", ".")
-            viewer.git(repo, "-c", "user.name=test", "-c", "user.email=test@localhost",
-                       "-c", "commit.gpgsign=false", "commit", "-qm", "init")
-            commit = viewer.git(repo, "rev-parse", "HEAD").decode().strip()
+            commit = commit_all(repo)
             spec = dict(commit=commit, question="q", view="a6", steps=[
                 dict(label="i>r", lane="코드 호출", file="in.js", line=1), dict(label="r>o", lane="파일 쓰기", file="run.js", line=1)],
                 map=dict(title="t", intro="i", edges=["i>r", "r>o"],
@@ -147,7 +285,7 @@ class WorkMapTest(unittest.TestCase):
     def test_demo_never_initializes_local_activity(self):
         graph = dict(commit="0" * 40, nodes=[dict(file="sample.js", line=1)])
         with patch.object(viewer, "structure", return_value=(graph, ["sample()"])), \
-                patch.object(viewer, "ThreadingHTTPServer"), \
+                patch.object(viewer, "BoardServer"), \
                 patch.object(viewer, "Activity") as activity, patch("builtins.print"):
             viewer.serve(Path("."), dict(demo=True, commit=graph["commit"], restore={}), 0)
             activity.assert_not_called()
@@ -195,7 +333,7 @@ class WorkMapTest(unittest.TestCase):
             self.assertEqual([(m["node"], m["seq"]) for m in replay.snapshot(after=1)["moves"]], [(0, 3)])
             self.assertEqual(first["rows"][0]["agents"], [dict(id="0d0e01", agent="claude", state="working")])
             demo = dict(spec, demo=True)
-            with patch.object(viewer, "ThreadingHTTPServer"), patch.object(viewer, "Activity") as activity, \
+            with patch.object(viewer, "BoardServer"), patch.object(viewer, "Activity") as activity, \
                     patch.object(viewer, "Replay") as replayed, patch("builtins.print"):
                 viewer.serve(repo, demo, 0, dict(docs=docs))
                 activity.assert_not_called()
@@ -244,7 +382,7 @@ class WorkMapTest(unittest.TestCase):
                     result = subprocess.run([sys.executable, viewer.HERE / "map.py", repo, config],
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode, 1)
-                    self.assertIn("step 2", result.stderr)
+                    self.assertIn("steps #2", result.stderr)
                     self.assertIn(hint, result.stderr)
                     for private in ("synthetic-marker", directory, "Traceback", "fatal:"):
                         self.assertNotIn(private, result.stderr)

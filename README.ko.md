@@ -18,7 +18,7 @@ work-map은 레포를 인풋, 파이프라인 단계, 아웃풋 순으로 왼쪽
 Python 3.9 이상과 Git만 있으면 됩니다. 따로 설치할 패키지는 없습니다.
 
 ```sh
-git clone <이 레포> work-map && cd work-map
+git clone https://github.com/ds-package/work-map.git && cd work-map
 python3 viewer/map.py . maps/self.json
 ```
 
@@ -63,7 +63,7 @@ python3 viewer/map.py 대상/레포 지도.json
 | 옵션 | 하는 일 |
 | --- | --- |
 | `--static` | 실시간 보기 없이 엽니다. 세션 기록을 읽지 않습니다. |
-| `--ask` | 브라우저 대신 글로 지도를 보여 줍니다. 파일 경로를 주면 그 파일의 자리를 보여 줍니다. |
+| `--ask` | 브라우저 대신 글로 지도를 보여 줍니다. 파일 경로를 주면 그 파일의 자리를 보여 줍니다. 주된 선에 근거가 없으면 1로 끝납니다. |
 | `--check-lines` | 헤드리스 Chrome에서 선의 겹침과 엇갈림을 셉니다. 보드가 읽기 어려우면 1로 끝납니다. |
 | `--source 이름=경로` | 다른 레포에서도 근거를 읽습니다. 예: `docs=../docs` |
 

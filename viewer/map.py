@@ -34,7 +34,7 @@ def git(repo, *args):
 
 
 class MapInputError(ValueError):
-    """Only fixed validation messages and step numbers may reach the CLI."""
+    """Only fixed validation messages, entry and line numbers and limits may reach the CLI. Never echo map content."""
 
 
 SOURCE_TYPES = {
@@ -46,7 +46,7 @@ SOURCE_TYPES = {
 
 def read_step(repo, commit, step, number, has_next):
     def invalid(hint):
-        return MapInputError(f"step {number} · {hint}")
+        return MapInputError(f"steps #{number} · {hint}")
 
     if not isinstance(step, dict):
         raise invalid("Write each step as a JSON object")
@@ -83,7 +83,9 @@ def read_step(repo, commit, step, number, has_next):
         if not isinstance(value, str) or len(value) > 64:
             raise invalid(f"Set {field} to a string of 64 characters or less")
     excerpt = source[line - 1].strip()
-    if len(excerpt) > 500 or re.search(r"/(?:Users|home)/|[A-Za-z]:\\Users\\|-----BEGIN .*PRIVATE KEY", excerpt):
+    # 길이를 먼저 봐 긴 줄에는 정규식을 돌리지 않는다. ~/와 ~이름/은 홈 경로로 막되, 공개 URL의 경로는 받는다
+    if len(excerpt) > 500 or re.search(r"/(?:Users|home)/|[A-Za-z]:\\Users\\|-----BEGIN .*PRIVATE KEY", excerpt) \
+            or re.search(r"(?<![A-Za-z0-9_~])~(?:[A-Za-z][\w.-]*)?/", re.sub(r"https?://[\w.:-]+/[\w./%+~-]*", "", excerpt)):
         raise invalid("Pick a short evidence line that is safe to publish")
     node = dict(file=path, line=line, label=step["label"], lane=step["lane"], next=relation)
     return node, excerpt
@@ -114,6 +116,8 @@ def structure(repo, spec, sources=None):
     if not isinstance(question, str) or not 1 <= len(question) <= 180:
         raise MapInputError("Sum up question in 1 to 180 characters")
     whole = spec.get("view") == "a6"
+    if not whole and isinstance(spec.get("map"), dict):
+        raise MapInputError('Set view to "a6" for a board map')
     routes = spec.get("routes", [spec])
     if not isinstance(routes, list) or not 1 <= len(routes) <= 5:
         raise MapInputError("Set 1 to 5 entry points in routes")
@@ -134,7 +138,7 @@ def structure(repo, spec, sources=None):
         for number, step in enumerate(steps, 1):
             source = step.get("source") if isinstance(step, dict) else None
             if source is not None and source not in pins:
-                raise MapInputError(f"step {number} · source must be a name in sources")
+                raise MapInputError(f"steps #{number} · source must be a name in sources")
             node, excerpt = read_step(sources[source] if source else repo, pins[source] if source else commit,
                                       step, number, not whole and number < len(steps))
             if source:
@@ -167,28 +171,38 @@ def read_map(data, steps):
             or any(kind != "stage" for kind in kinds[1:-1])
             or not all(len(lane) in (3, 4) and all(text(v, 64) for v in lane[1:3])
                        and (len(lane) == 3 or text(lane[3], 200)) for lane in lanes)):
-        raise fail("columns are [kind, name, summary, detail (optional, 200 characters)] in the order input, 0 to 6 stages, output")
+        raise fail("columns are [kind, name (64 characters), summary (64), detail (optional, 200)] in the order input, 0 to 6 stages, output")
     nodes, ids = data.get("nodes"), set()
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= 40:
         raise fail("Set 1 to 40 points in nodes")
-    for node in nodes:
-        if (not isinstance(node, list) or len(node) != 7 or not re.fullmatch(r"[A-Za-z]{1,8}", str(node[0]))
-                or not all(type(v) is int and 0 <= v <= 9 for v in node[1:4]) or node[2] >= len(lanes)
-                or not all(text(v, 64) for v in node[4:]) or node[0] in ids):
-            raise fail("nodes are [id, column, lane, row, name, summary, folder]")
-        ids.add(node[0])
+    for number, node in enumerate(nodes, 1):
+        if not isinstance(node, list) or len(node) != 7:
+            hint = "write seven values: [id, order in column, column number, 0, name, summary, folder]"
+        elif not re.fullmatch(r"[A-Za-z]{1,8}", str(node[0])) or node[0] in ids:
+            hint = "id must be 1 to 8 letters and unique"
+        elif not all(type(v) is int and 0 <= v <= 9 for v in node[1:4]) or node[2] >= len(lanes):
+            hint = f"order must be 0 to 9 and column number 0 to {len(lanes) - 1}"
+        elif not all(text(v, 64) for v in node[4:]):
+            hint = "name, summary and folder must be 1 to 64 characters each"
+        else:
+            ids.add(node[0])
+            continue
+        raise fail(f"nodes #{number} · {hint}")
     edges = data.get("edges")
-    if not isinstance(edges, list) or not all(
-            isinstance(e, str) and (m := re.fullmatch(r"(\w+)>(\w+)(?::(?:main|keep))?", e))
-            and {m[1], m[2]} <= ids for e in edges):
-        raise fail("edges look like 'a>b' or 'a>b:main' and both points must be in nodes")
+    if not isinstance(edges, list):
+        raise fail("Write edges as an array")
+    for number, edge in enumerate(edges, 1):
+        match = re.fullmatch(r"(\w+)>(\w+)(?::(?:main|keep))?", edge) if isinstance(edge, str) else None
+        if not match or not {match[1], match[2]} <= ids:
+            raise fail(f"edges #{number} · use 'a>b' or 'a>b:main' with both points in nodes")
     scenes = data.get("scenes", [])
     if not isinstance(scenes, list) or len(scenes) > 5 or not all(
             isinstance(s, dict) and text(s.get("title"), 64) and isinstance(s.get("ids"), list)
             and 2 <= len(s["ids"]) <= 12 and set(s["ids"]) <= ids for s in scenes):
         raise fail("scenes are 0 to 5 {title, ids}")
-    if not all(set(step["label"].split(">")) <= ids for step in steps):
-        raise fail("Use node ids as step labels")
+    for number, step in enumerate(steps, 1):
+        if not set(step["label"].split(">")) <= ids:
+            raise fail(f"steps #{number} · use node ids in label")
     return dict(title=data["title"], intro=data["intro"], columns=lanes, nodes=arrange(nodes, edges), edges=edges,
                 scenes=[dict(title=s["title"], ids=s["ids"]) for s in scenes])
 
@@ -479,6 +493,11 @@ def attach_files(graph, spec, demo=False):
     return skills, whole
 
 
+class BoardServer(ThreadingHTTPServer):
+    # 기본 대기열 5칸은 Chrome이 한꺼번에 여는 연결보다 적다. 넘친 연결이 끊기면 지도 데이터를 못 받아 빈 보드가 된다
+    request_queue_size = 128
+
+
 def serve(repo, spec, port, sources=None, static=False, check=None):
     """static: 실시간 보기를 끄고 세션·Orca를 읽지 않는다. check: 서버를 띄운 뒤 주소로 부르고 그 종료 코드를 돌려준다."""
     graph, evidence = structure(repo, spec, sources)
@@ -578,7 +597,7 @@ def serve(repo, spec, port, sources=None, static=False, check=None):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+    with BoardServer(("127.0.0.1", port), Handler) as server:
         entry = "app/" if demo and not skills else ""
         url = f"http://127.0.0.1:{server.server_port}{prefix}{entry}"
         if check:
@@ -591,6 +610,15 @@ def serve(repo, spec, port, sources=None, static=False, check=None):
 def column_title(columns, i):
     kind, name = columns[i][:2]
     return ("input" if kind == "input" else "output" if kind == "output" else f"stage {i}") + " · " + name
+
+
+def uncited(graph):
+    """Ids without an evidence line: main edges, then the other edges and points."""
+    data, labels = graph["map"], {step["label"] for step in graph["nodes"]}
+    cited = {i for label in labels for i in label.split(">")}
+    edges = [edge.partition(":") for edge in data["edges"]]
+    return ([e for e, _, kind in edges if kind == "main" and e not in labels],
+            [e for e, _, kind in edges if kind != "main" and e not in labels] + [n[0] for n in data["nodes"] if n[0] not in cited])
 
 
 def ask(graph, lines, query, full=False):
@@ -610,6 +638,12 @@ def ask(graph, lines, query, full=False):
         for i, column in enumerate(columns):
             members = " ".join(n[4] if not full else f"{n[4]}({n[5]})" for n in sorted(nodes, key=lambda n: n[1]) if n[2] == i)
             out.append(f"  {column_title(columns, i)},{column[2] + ',' if full else ''}{members}")
+        main, missing = uncited(graph)
+        if main:
+            out.append(f"error: main edges without evidence[{len(main)}]: {' '.join(main)} · add a real code line to steps or drop :main")
+        if missing:
+            more = "" if full or len(missing) <= 8 else f" … {len(missing) - 8} more, --full for all"
+            out.append(f"missing[{len(missing)}]: {' '.join(missing if full else missing[:8])}{more} · edges and points without evidence, add them to steps")
         out.append("help: --ask <file path> shows where one file sits and its evidence lines" + ("" if full else ". --full adds column and point details"))
         return "\n".join(out) + "\n"
     owner = file_owners(graph["nodes"])
@@ -657,8 +691,10 @@ if __name__ == "__main__":
             raise MapInputError("Check the target repository path and that Git runs") from None
         try:
             spec = json.loads(args.route.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise MapInputError(f"Check the JSON syntax at line {exc.lineno} of the map file") from None
         except (OSError, ValueError, RecursionError):
-            raise MapInputError("Check the route JSON file location and its UTF-8 JSON syntax") from None
+            raise MapInputError("Check the map JSON file location and that it is UTF-8") from None
         if not 0 <= args.port <= 65535:
             raise MapInputError("Set the port between 0 and 65535")
         if args.demo:
@@ -673,8 +709,9 @@ if __name__ == "__main__":
             except (OSError, subprocess.SubprocessError):
                 raise MapInputError(f"Check the repository path of --source {name}") from None
         if args.ask is not None:
-            sys.stdout.write(ask(*structure(root, spec, sources), args.ask, args.full))
-            raise SystemExit(0)
+            graph, lines = structure(root, spec, sources)
+            sys.stdout.write(ask(graph, lines, args.ask, args.full))
+            raise SystemExit(1 if not args.ask and "map" in graph and uncited(graph)[0] else 0)
         if args.check_lines:
             def check(url):
                 return subprocess.run(["node", str(HERE / "lines.mjs"), url, *(["--full"] if args.full else []),
